@@ -12,6 +12,9 @@
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](#-状态栏应用)
 [![Tests](https://img.shields.io/badge/tests-42%20passing-brightgreen)](tests/)
 [![Accuracy](https://img.shields.io/badge/对账脚本-逐项一致-blue)](#-数据准确性)
+[![Install](https://img.shields.io/badge/%F0%9F%8D%BA_brew_install--cask-token__pilot-8A2BE2?style=flat)](#状态栏应用)
+
+> 它**不是**云服务，也不是代理：不注册、不上传、不改你的请求——只在你本机读日志算账。账单算不准，一切免谈，所以[对账脚本逐项一致](#-数据准确性)是本项目第一优先级。
 
 [快速开始](#-快速开始) · [状态栏应用](#-状态栏应用) · [数据准确性](#-数据准确性) · [什么时候别用它](#-什么时候别用它) · [讨论](https://github.com/anthonyhann/token-pilot/discussions) · [贡献](CONTRIBUTING.md) · [English](README-en.md)
 
