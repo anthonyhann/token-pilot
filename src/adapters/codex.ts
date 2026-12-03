@@ -6,6 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import type { UsageEvent } from '../core/schema.js';
 import type { Adapter } from './types.js';
+import { forEachLine } from './lines.js';
 
 const HOME = os.homedir();
 const SESSIONS_DIR = path.join(HOME, '.codex', 'sessions');
@@ -81,19 +82,15 @@ function parseLine(line: string, file: string, lineNo: number): UsageEvent | nul
 }
 
 async function readFileEvents(file: string, sinceMs = 0): Promise<UsageEvent[]> {
-  let content: string;
+  const events: UsageEvent[] = [];
   try {
-    content = await fs.readFile(file, 'utf8');
+    await forEachLine(file, (line, lineNo) => {
+      if (!line.trim()) return;
+      const ev = parseLine(line, file, lineNo);
+      if (ev && ev.timestamp >= sinceMs) events.push(ev);
+    });
   } catch {
     return [];
-  }
-  const events: UsageEvent[] = [];
-  const lines = content.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line.trim()) continue;
-    const ev = parseLine(line, file, i);
-    if (ev && ev.timestamp >= sinceMs) events.push(ev);
   }
   return events;
 }
@@ -139,28 +136,30 @@ export const codexAdapter: Adapter = {
 
 // 内容流：response_item 的 function_call / function_call_output，只取尺寸
 export async function readCodexContentEvents(file: string, sinceMs = 0): Promise<import('../core/schema.ts').ContentEvent[]> {
-  let content: string;
-  try { content = await fs.readFile(file, 'utf8'); } catch { return []; }
   const events: import('../core/schema.ts').ContentEvent[] = [];
   const sessionId = path.basename(file, '.jsonl');
-  for (const line of content.split('\n')) {
-    if (!line.includes('function_call')) continue;
-    let d: { timestamp?: string; payload?: { type?: string; name?: string; arguments?: string; output?: string } };
-    try { d = JSON.parse(line); } catch { continue; }
-    const ts = d.timestamp ? new Date(d.timestamp).getTime() : 0;
-    if (ts < sinceMs) continue;
-    const p = d.payload;
-    if (p?.type === 'function_call') {
-      events.push({
-        agent: 'codex', sessionId, timestamp: ts, kind: 'tool_use',
-        tool: p.name, sizeBytes: (p.arguments ?? '').length,
-      });
-    } else if (p?.type === 'function_call_output') {
-      events.push({
-        agent: 'codex', sessionId, timestamp: ts, kind: 'tool_result',
-        sizeBytes: (p.output ?? '').length,
-      });
-    }
+  try {
+    await forEachLine(file, (line) => {
+      if (!line.includes('function_call')) return;
+      let d: { timestamp?: string; payload?: { type?: string; name?: string; arguments?: string; output?: string } };
+      try { d = JSON.parse(line); } catch { return; }
+      const ts = d.timestamp ? new Date(d.timestamp).getTime() : 0;
+      if (ts < sinceMs) return;
+      const p = d.payload;
+      if (p?.type === 'function_call') {
+        events.push({
+          agent: 'codex', sessionId, timestamp: ts, kind: 'tool_use',
+          tool: p.name, sizeBytes: (p.arguments ?? '').length,
+        });
+      } else if (p?.type === 'function_call_output') {
+        events.push({
+          agent: 'codex', sessionId, timestamp: ts, kind: 'tool_result',
+          sizeBytes: (p.output ?? '').length,
+        });
+      }
+    });
+  } catch {
+    return [];
   }
   return events;
 }

@@ -304,11 +304,15 @@ fn spawn_sync_with(done: Option<Box<dyn FnOnce() + Send + 'static>>) {
     }
 }
 
-/// 数据文件不存在或 mtime 超过 45s
+/// 数据文件不存在或 mtime 超过 5 分钟。
+///
+/// 以前是 45s：在多宿主、大日志机器上一次热同步约 14s，等于每 45s
+/// 就有 30% 的时间在跑 Node 采集，长期拖慢机器。面板打开和保存设置
+/// 仍会主动触发刷新，所以自动检查降到 5 分钟不会影响手动查看。
 fn data_stale() -> bool {
     match fs::metadata(data_path()) {
         Ok(m) => match m.modified() {
-            Ok(t) => t.elapsed().map(|e| e.as_secs() > 45).unwrap_or(true),
+            Ok(t) => t.elapsed().map(|e| e.as_secs() > 300).unwrap_or(true),
             Err(_) => true,
         },
         Err(_) => true,
@@ -1493,7 +1497,7 @@ fn main() {
             }
 
             // 托盘刷新：5s 轻量 tick（只 stat mtime），文件一变立刻刷新；
-            // 数据超过 45s 未更新 → 后台 sync（有单飞锁，不堆积），sync 完成回调里再立刻刷一次
+            // 数据超过 5 分钟未更新 → 后台 sync（有单飞锁，不堆积），sync 完成回调里再立刻刷一次
             {
                 let tray_h = tray.clone();
                 let item_h = title_i.clone();

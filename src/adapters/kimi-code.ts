@@ -6,6 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import type { UsageEvent } from '../core/schema.js';
 import type { Adapter } from './types.js';
+import { forEachLine } from './lines.js';
 
 const HOME = os.homedir();
 const SESSIONS_DIR = path.join(HOME, '.kimi-code', 'sessions');
@@ -75,19 +76,15 @@ function parseLine(line: string, file: string, lineNo: number): UsageEvent | nul
 }
 
 async function readFileEvents(file: string, sinceMs = 0): Promise<UsageEvent[]> {
-  let content: string;
+  const events: UsageEvent[] = [];
   try {
-    content = await fs.readFile(file, 'utf8');
+    await forEachLine(file, (line, i) => {
+      if (!line.trim()) return;
+      const ev = parseLine(line, file, i);
+      if (ev && ev.timestamp >= sinceMs) events.push(ev);
+    });
   } catch {
     return [];
-  }
-  const events: UsageEvent[] = [];
-  const lines = content.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line.trim()) continue;
-    const ev = parseLine(line, file, i);
-    if (ev && ev.timestamp >= sinceMs) events.push(ev);
   }
   return events;
 }
@@ -133,32 +130,34 @@ export const kimiCodeAdapter: Adapter = {
 
 // 内容流：agent.message.appended 里的 toolCalls / role=tool 结果，只取尺寸
 export async function readKimiContentEvents(file: string, sinceMs = 0): Promise<import('../core/schema.ts').ContentEvent[]> {
-  let content: string;
-  try { content = await fs.readFile(file, 'utf8'); } catch { return []; }
   const events: import('../core/schema.ts').ContentEvent[] = [];
   const sessionId = path.basename(path.dirname(path.dirname(file)));
-  for (const line of content.split('\n')) {
-    if (!line.includes('agent.message.appended')) continue;
-    let d: { time?: number; message?: { message?: { role?: string; content?: unknown; toolCalls?: { name?: string; arguments?: string }[] } } };
-    try { d = JSON.parse(line); } catch { continue; }
-    const ts = d.time ?? 0;
-    if (ts < sinceMs) continue;
-    const msg = d.message?.message;
-    if (!msg) continue;
-    if (Array.isArray(msg.toolCalls)) {
-      for (const tc of msg.toolCalls) {
+  try {
+    await forEachLine(file, (line) => {
+      if (!line.includes('agent.message.appended')) return;
+      let d: { time?: number; message?: { message?: { role?: string; content?: unknown; toolCalls?: { name?: string; arguments?: string }[] } } };
+      try { d = JSON.parse(line); } catch { return; }
+      const ts = d.time ?? 0;
+      if (ts < sinceMs) return;
+      const msg = d.message?.message;
+      if (!msg) return;
+      if (Array.isArray(msg.toolCalls)) {
+        for (const tc of msg.toolCalls) {
+          events.push({
+            agent: 'kimi-code', sessionId, timestamp: ts, kind: 'tool_use',
+            tool: tc.name, sizeBytes: (tc.arguments ?? '').length,
+          });
+        }
+      }
+      if (msg.role === 'tool' && msg.content) {
         events.push({
-          agent: 'kimi-code', sessionId, timestamp: ts, kind: 'tool_use',
-          tool: tc.name, sizeBytes: (tc.arguments ?? '').length,
+          agent: 'kimi-code', sessionId, timestamp: ts, kind: 'tool_result',
+          sizeBytes: JSON.stringify(msg.content).length,
         });
       }
-    }
-    if (msg.role === 'tool' && msg.content) {
-      events.push({
-        agent: 'kimi-code', sessionId, timestamp: ts, kind: 'tool_result',
-        sizeBytes: JSON.stringify(msg.content).length,
-      });
-    }
+    });
+  } catch {
+    return [];
   }
   return events;
 }

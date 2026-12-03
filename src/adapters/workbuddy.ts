@@ -8,6 +8,7 @@ import path from 'node:path';
 import os from 'node:os';
 import type { UsageEvent } from '../core/schema.js';
 import type { Adapter } from './types.js';
+import { forEachLine } from './lines.js';
 
 const HOME = os.homedir();
 const ROOTS: [string, string][] = [
@@ -88,13 +89,15 @@ function providerFromModel(model: string): string {
 }
 
 async function readFileEvents(file: string, sinceMs: number, agent: string): Promise<UsageEvent[]> {
-  let content: string;
-  try { content = await fs.readFile(file, 'utf8'); } catch { return []; }
   const events: UsageEvent[] = [];
-  for (const line of content.split('\n')) {
-    if (!line.trim()) continue;
-    const ev = parseTraceEnd(line, file, agent);
-    if (ev && ev.timestamp >= sinceMs) events.push(ev);
+  try {
+    await forEachLine(file, (line) => {
+      if (!line.trim()) return;
+      const ev = parseTraceEnd(line, file, agent);
+      if (ev && ev.timestamp >= sinceMs) events.push(ev);
+    });
+  } catch {
+    return [];
   }
   return events;
 }

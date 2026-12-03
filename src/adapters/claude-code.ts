@@ -6,6 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import type { UsageEvent, ContentEvent } from '../core/schema.js';
 import type { Adapter } from './types.js';
+import { forEachLine } from './lines.js';
 
 const HOME = os.homedir();
 const PROJECTS_DIR = path.join(HOME, '.claude', 'projects');
@@ -125,28 +126,24 @@ function grabTitle(line: string, out: Map<string, string>): void {
 
 // 解析单个 jsonl 文件：文件内按 message.id 去重（取 totalTokens 最大），附会话标题
 async function readFileEvents(file: string, sinceMs = 0): Promise<UsageEvent[]> {
-  let content: string;
-  try {
-    content = await fs.readFile(file, 'utf8');
-  } catch {
-    return [];
-  }
   const byId = new Map<string, UsageEvent>();
   const titleBySession = new Map<string, string>();
-  const lines = content.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line.trim()) continue;
-    // 顺手抓会话标题（首条用户文本消息），成本只是一次子串判断
-    if (line.includes('"type":"user"') && line.includes('"content"')) {
-      grabTitle(line, titleBySession);
-    }
-    const ev = parseLine(line, file, i);
-    if (!ev || ev.timestamp < sinceMs) continue;
-    const prev = byId.get(ev.eventId);
-    if (!prev || ev.usage.totalTokens > prev.usage.totalTokens) {
-      byId.set(ev.eventId, ev);
-    }
+  try {
+    await forEachLine(file, (line, i) => {
+      if (!line.trim()) return;
+      // 顺手抓会话标题（首条用户文本消息），成本只是一次子串判断
+      if (line.includes('"type":"user"') && line.includes('"content"')) {
+        grabTitle(line, titleBySession);
+      }
+      const ev = parseLine(line, file, i);
+      if (!ev || ev.timestamp < sinceMs) return;
+      const prev = byId.get(ev.eventId);
+      if (!prev || ev.usage.totalTokens > prev.usage.totalTokens) {
+        byId.set(ev.eventId, ev);
+      }
+    });
+  } catch {
+    return [];
   }
   const events = [...byId.values()];
   for (const ev of events) {
@@ -164,45 +161,47 @@ async function listFiles(): Promise<string[]> {
 
 // 内容流：tool_use（assistant）与 tool_result（user）只取尺寸与目标路径，不落内容
 async function readFileContentEvents(file: string, sinceMs = 0): Promise<ContentEvent[]> {
-  let content: string;
-  try { content = await fs.readFile(file, 'utf8'); } catch { return []; }
   const events: ContentEvent[] = [];
   const sessionId = path.basename(file, '.jsonl');
-  for (const line of content.split('\n')) {
-    if (!line.includes('tool_use') && !line.includes('tool_result')) continue;
-    let d: {
-      type?: string; timestamp?: string;
-      message?: { content?: unknown };
-    };
-    try { d = JSON.parse(line); } catch { continue; }
-    const ts = d.timestamp ? new Date(d.timestamp).getTime() : 0;
-    if (ts < sinceMs) continue;
-    const items = d.message?.content;
-    if (!Array.isArray(items)) continue;
-    for (const c of items) {
-      if (!c || typeof c !== 'object') continue;
-      const cc = c as { type?: string; name?: string; input?: unknown; content?: unknown };
-      if (d.type === 'assistant' && cc.type === 'tool_use') {
-        const input = cc.input as { file_path?: string; path?: string; command?: string } | undefined;
-        events.push({
-          agent: 'claude-code',
-          sessionId,
-          timestamp: ts,
-          kind: 'tool_use',
-          tool: cc.name,
-          targetPath: input?.file_path ?? input?.path,
-          sizeBytes: cc.input ? JSON.stringify(cc.input).length : 0,
-        });
-      } else if (d.type === 'user' && cc.type === 'tool_result') {
-        events.push({
-          agent: 'claude-code',
-          sessionId,
-          timestamp: ts,
-          kind: 'tool_result',
-          sizeBytes: cc.content ? JSON.stringify(cc.content).length : 0,
-        });
+  try {
+    await forEachLine(file, (line) => {
+      if (!line.includes('tool_use') && !line.includes('tool_result')) return;
+      let d: {
+        type?: string; timestamp?: string;
+        message?: { content?: unknown };
+      };
+      try { d = JSON.parse(line); } catch { return; }
+      const ts = d.timestamp ? new Date(d.timestamp).getTime() : 0;
+      if (ts < sinceMs) return;
+      const items = d.message?.content;
+      if (!Array.isArray(items)) return;
+      for (const c of items) {
+        if (!c || typeof c !== 'object') continue;
+        const cc = c as { type?: string; name?: string; input?: unknown; content?: unknown };
+        if (d.type === 'assistant' && cc.type === 'tool_use') {
+          const input = cc.input as { file_path?: string; path?: string; command?: string } | undefined;
+          events.push({
+            agent: 'claude-code',
+            sessionId,
+            timestamp: ts,
+            kind: 'tool_use',
+            tool: cc.name,
+            targetPath: input?.file_path ?? input?.path,
+            sizeBytes: cc.input ? JSON.stringify(cc.input).length : 0,
+          });
+        } else if (d.type === 'user' && cc.type === 'tool_result') {
+          events.push({
+            agent: 'claude-code',
+            sessionId,
+            timestamp: ts,
+            kind: 'tool_result',
+            sizeBytes: cc.content ? JSON.stringify(cc.content).length : 0,
+          });
+        }
       }
-    }
+    });
+  } catch {
+    return [];
   }
   return events;
 }

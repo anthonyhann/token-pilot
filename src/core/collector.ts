@@ -30,8 +30,12 @@ export interface CollectResult {
 }
 
 const CACHE_PATH = path.join(CONFIG_DIR, 'events-cache.json');
-/** 同时打开的文件数上限。SSD 上 32 已经能吃到 IO 带宽，再高只是徒增内存峰值。 */
-const FILE_CONCURRENCY = 32;
+/**
+ * 同时打开的文件数上限。
+ * 这里从 32 降到 4：用户的 rollout / trace 里有 100–300MB 单文件，
+ * 32 路并发会把「整文件读取 + 行数组」叠加到数 GB；流式读取后 4 路足够。
+ */
+const FILE_CONCURRENCY = 4;
 
 /** 限并发的 map，保持结果顺序无关（本项目只关心副作用） */
 async function mapWithConcurrency<T>(

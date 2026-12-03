@@ -11,6 +11,7 @@ import path from 'node:path';
 import os from 'node:os';
 import type { UsageEvent } from '../core/schema.js';
 import type { Adapter } from './types.js';
+import { forEachZstdLine } from './lines.js';
 
 const execFileP = promisify(execFile);
 const HOME = os.homedir();
@@ -94,18 +95,15 @@ function providerFromModel(model: string): string {
 }
 
 async function readFileEvents(file: string, sinceMs = 0): Promise<UsageEvent[]> {
-  let content: string;
+  const events: UsageEvent[] = [];
   try {
-    const r = await execFileP('zstd', ['-dc', file], { timeout: 60_000, maxBuffer: 512 * 1024 * 1024 });
-    content = r.stdout;
+    await forEachZstdLine(file, (line) => {
+      if (!line.trim()) return;
+      const ev = parseLine(line, file);
+      if (ev && ev.timestamp >= sinceMs) events.push(ev);
+    });
   } catch {
     return [];
-  }
-  const events: UsageEvent[] = [];
-  for (const line of content.split('\n')) {
-    if (!line.trim()) continue;
-    const ev = parseLine(line, file);
-    if (ev && ev.timestamp >= sinceMs) events.push(ev);
   }
   // 同 seq 的流式快照去重（取最大 totalTokens）
   const byId = new Map<string, UsageEvent>();

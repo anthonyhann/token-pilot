@@ -7,6 +7,7 @@ import path from 'node:path';
 import os from 'node:os';
 import type { UsageEvent } from '../core/schema.js';
 import type { Adapter } from './types.js';
+import { forEachLine } from './lines.js';
 
 const HOME = os.homedir();
 const SESSIONS_DIR = path.join(HOME, '.pi', 'agent', 'sessions');
@@ -54,15 +55,15 @@ function parseLine(line: string, file: string, lineNo: number): UsageEvent | nul
 }
 
 async function readFileEvents(file: string, sinceMs = 0): Promise<UsageEvent[]> {
-  let content: string;
-  try { content = await fs.readFile(file, 'utf8'); } catch { return []; }
   const events: UsageEvent[] = [];
-  const lines = content.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line.trim()) continue;
-    const ev = parseLine(line, file, i);
-    if (ev && ev.timestamp >= sinceMs) events.push(ev);
+  try {
+    await forEachLine(file, (line, i) => {
+      if (!line.trim()) return;
+      const ev = parseLine(line, file, i);
+      if (ev && ev.timestamp >= sinceMs) events.push(ev);
+    });
+  } catch {
+    return [];
   }
   return events;
 }

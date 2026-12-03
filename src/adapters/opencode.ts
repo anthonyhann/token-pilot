@@ -73,7 +73,7 @@ export const opencodeAdapter: Adapter = {
         `SELECT id, session_id, time_created, data FROM message
          WHERE time_created >= ? AND json_extract(data,'$.tokens') IS NOT NULL
          AND json_extract(data,'$.role') = 'assistant'`
-      ).all(sinceMs) as { id: string; session_id: string; time_created: number; data: string }[];
+      ).iterate(sinceMs) as Iterable<{ id: string; session_id: string; time_created: number; data: string }>;
       for (const r of rows) {
         const ev = toEvent(r.id, r.session_id, r.time_created, r.data);
         if (ev) events.push(ev);
@@ -100,7 +100,7 @@ export async function readOpencodeContentEvents(file: string, sinceMs = 0): Prom
     const rows = db.prepare(
       `SELECT p.session_id AS sid, p.time_created AS ts, p.data AS data
        FROM part p WHERE p.time_created >= ? AND json_extract(p.data,'$.type') = 'tool'`
-    ).all(sinceMs) as { sid: string; ts: number; data: string }[];
+    ).iterate(sinceMs) as Iterable<{ sid: string; ts: number; data: string }>;
     for (const r of rows) {
       let d: { tool?: string; state?: { input?: unknown; output?: unknown } };
       try { d = JSON.parse(r.data); } catch { continue; }
