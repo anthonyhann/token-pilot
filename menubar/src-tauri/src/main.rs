@@ -1311,6 +1311,13 @@ fn notify(app: &tauri::AppHandle, title: &str, body: &str) {
 }
 
 fn main() {
+    // Tauri 的 run 回调会在每个事件上执行；启动参数只能在首轮回调里处理一次。
+    // 之前每次回调都调用 open_dashboard_impl，窗口 show/focus 又产生新事件，
+    // 形成自触发循环，实测 --open-dashboard 持续占用约 13% CPU。
+    let startup_open_dashboard = std::env::args().any(|a| a == "--open-dashboard");
+    let startup_test_panel = std::env::args().any(|a| a == "--test-panel");
+    let mut startup_args_done = false;
+
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -1549,13 +1556,17 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("error while building token-pilot menubar")
-        .run(|app, _| {
+        .run(move |app, _| {
+            if startup_args_done {
+                return;
+            }
+            startup_args_done = true;
             // 启动参数 --open-dashboard：直接打开看板窗口（验证/调试用）
-            if std::env::args().any(|a| a == "--open-dashboard") {
+            if startup_open_dashboard {
                 open_dashboard_impl(app);
             }
             // 启动参数 --test-panel：用托盘自身的 rect 开面板（不依赖外部点击注入）
-            if std::env::args().any(|a| a == "--test-panel") {
+            if startup_test_panel {
                 if let Some(tray) = app.tray_by_id("main") {
                     if let Ok(Some(rect)) = tray.rect() {
                         toggle_panel_at(app, &rect);
