@@ -523,6 +523,62 @@ async fn quota_test(payload: String) -> Result<String, String> {
     Ok(stdout)
 }
 
+/// 桌面端省 token 控制台：把请求转给同一份 CLI 编排层。
+///
+/// 不在 Rust 里复制安装/回滚逻辑——否则 Web、CLI、菜单栏三端会各自漂移。
+/// payload 形如：{"action":"scan|plan|apply|rollback","profile":"safe","hostIds":["..."]}
+#[tauri::command]
+async fn optimizer_cmd(payload: String) -> Result<String, String> {
+    let req: Value = serde_json::from_str(&payload).map_err(|e| format!("参数格式错误：{e}"))?;
+    let action = req
+        .get("action")
+        .and_then(|v| v.as_str())
+        .unwrap_or("scan");
+    if !matches!(action, "scan" | "plan" | "apply" | "rollback") {
+        return Err(format!("不支持的省 token 操作：{action}"));
+    }
+
+    let mut args: Vec<String> = vec!["optimize".into(), action.into(), "--json".into()];
+    if let Some(profile) = req.get("profile").and_then(|v| v.as_str()) {
+        if profile == "deep" {
+            args.push("--profile".into());
+            args.push("deep".into());
+        }
+    }
+    if let Some(ids) = req.get("hostIds").and_then(|v| v.as_array()) {
+        for id in ids.iter().filter_map(|v| v.as_str()) {
+            args.push("--host".into());
+            args.push(id.to_string());
+        }
+    }
+
+    let bin = resolve_bin("token-pilot")
+        .ok_or_else(|| "找不到 token-pilot 命令，无法执行省 token 操作".to_string())?;
+    let out = Command::new(bin)
+        .args(&args)
+        .env("PATH", gui_safe_path())
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| format!("启动 token-pilot 失败：{e}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+
+    // apply/rollback 失败时 CLI 仍会输出结构化 JSON（并以非 0 退出），
+    // 这里优先把 JSON 交给前端渲染真实步骤；只有非 JSON 才当成版本过旧。
+    if stdout.starts_with('{') || stdout.starts_with('[') {
+        return Ok(stdout);
+    }
+    if !out.status.success() {
+        return Err(if stderr.is_empty() { "省 token 操作失败".into() } else { stderr });
+    }
+    Err(
+        "token-pilot 命令行版本过旧，缺少 optimize 命令。请升级：npm i -g @anthonyhan/token-pilot@latest"
+            .to_string(),
+    )
+}
+
 // ───────────────────────── 面板尺寸 ─────────────────────────
 //
 // 面板是无边框窗口（decorations:false），系统不给拖拽缩放的边框，
@@ -1263,7 +1319,8 @@ fn main() {
             start_panel_resize,
             save_panel_size_cmd,
             reset_panel_size,
-            quota_test
+            quota_test,
+            optimizer_cmd
         ])
         .setup(|app| {
             // 让 ~/.token-pilot/dashboard.html 与 app 内置版本保持一致：

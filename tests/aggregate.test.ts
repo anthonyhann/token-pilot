@@ -38,7 +38,8 @@ const H = 3600_000;
 const DAY = 86400_000;
 
 test('周期包含关系 + 趋势末日=今日', async () => {
-  const events = [ev(1 * H), ev(3 * DAY), ev(10 * DAY), ev(40 * DAY)]; // 40 天前不进本月
+  // 用 1h / 2d 两个近期事件，避免月初时「本周」跨到上月导致 week > month
+  const events = [ev(1 * H), ev(2 * DAY), ev(40 * DAY)]; // 40 天前不进本月
   const d = await buildDashboardData(events, {}, pricing);
   assert.ok(d.hero.today.costCny <= d.hero.week.costCny + 1e-9);
   assert.ok(d.hero.week.costCny <= d.hero.month.costCny + 1e-9);

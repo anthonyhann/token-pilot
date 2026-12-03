@@ -283,6 +283,109 @@ svg{display:block}
 .cmp-note{color:var(--muted);font-size:11.5px;margin-top:12px;line-height:1.6}
 @media (max-width:1020px){.cmp-grid{grid-template-columns:1fr}}
 
+/* 省 token 控制台：潜力 / 引擎 / 宿主 / 计划 */
+.opt-sec{overflow:hidden}
+.opt-shell{display:grid;grid-template-columns:1.22fr .78fr;gap:16px;align-items:stretch}
+.opt-hero{position:relative;border-radius:16px;padding:20px 21px;border:1px solid color-mix(in oklab,var(--pos) 24%,var(--border));
+  background:linear-gradient(135deg,color-mix(in oklab,var(--pos) 10%,var(--surface)),var(--surface) 58%,color-mix(in oklab,var(--accent-3) 7%,var(--surface)));overflow:hidden}
+.opt-hero::after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;right:-76px;top:-96px;
+  background:radial-gradient(circle,color-mix(in oklab,var(--pos) 24%,transparent),transparent 68%);pointer-events:none}
+.opt-kicker{font-size:11.5px;font-weight:800;letter-spacing:.5px;color:var(--pos-text);text-transform:uppercase}
+.opt-big{font-size:38px;font-weight:800;letter-spacing:-.035em;line-height:1.12;margin:7px 0 1px;color:var(--pos-text)}
+.opt-big small{font-size:17px;font-weight:700;opacity:.72}
+.opt-sub{font-size:12.5px;color:var(--muted)}
+.opt-engine-row{display:flex;gap:8px;flex-wrap:wrap;margin:17px 0 15px}
+.opt-engine{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:color-mix(in oklab,var(--surface) 86%,transparent);
+  border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:700}
+.opt-engine .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+.opt-engine.on .dot{background:var(--pos);box-shadow:0 0 0 3px color-mix(in oklab,var(--pos) 14%,transparent)}
+.opt-engine.warn .dot{background:var(--amber)}
+.opt-engine.off .dot{background:transparent;border:1.5px solid var(--muted)}
+.opt-engine em{font-style:normal;color:var(--muted);font-weight:600}
+.opt-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.opt-profile{display:inline-flex;background:var(--track);border-radius:9px;padding:3px;gap:2px}
+.opt-profile button{border-radius:7px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--muted)}
+.opt-profile button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px oklch(0.22 0.02 275/.12)}
+.opt-primary,.opt-ghost,.opt-danger{border-radius:9px;padding:7px 13px;font-size:12.5px;font-weight:800;transition:transform .15s var(--ease),box-shadow .15s var(--ease),background .15s var(--ease)}
+.opt-primary{background:var(--fg);color:var(--surface);border:1px solid var(--fg)}
+.opt-primary:hover{background:color-mix(in oklab,var(--fg) 86%,var(--surface));box-shadow:var(--shadow);transform:translateY(-1px)}
+.opt-primary:disabled{opacity:.38;cursor:not-allowed;transform:none;box-shadow:none}
+.opt-ghost{background:var(--surface);border:1px solid var(--border);color:var(--fg)}
+.opt-ghost:hover{border-color:color-mix(in oklab,var(--warn) 45%,var(--border));color:var(--warn)}
+.opt-danger{background:color-mix(in oklab,var(--warn) 11%,var(--surface));border:1px solid color-mix(in oklab,var(--warn) 35%,var(--border));color:var(--warn)}
+.opt-danger:hover{background:color-mix(in oklab,var(--warn) 17%,var(--surface))}
+.opt-primary:focus-visible,.opt-ghost:focus-visible,.opt-danger:focus-visible,.opt-profile button:focus-visible,.opt-filter button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.opt-side{border:1px solid var(--border);border-radius:16px;padding:18px;background:var(--surface);display:flex;flex-direction:column;min-height:100%}
+.opt-side-title{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.35px}
+.opt-sum-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:11px 0 10px}
+.opt-sum{border:1px solid var(--border);border-radius:11px;padding:10px 11px;background:color-mix(in oklab,var(--fg) 2%,var(--surface))}
+.opt-sum b{display:block;font-size:21px;font-weight:800;letter-spacing:-.02em}
+.opt-sum span{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-top:1px}
+.opt-sum.ok b{color:var(--pos-text)}.opt-sum.guide b{color:var(--info-text)}.opt-sum.bad b{color:var(--warn)}
+.opt-side-note{font-size:11.5px;color:var(--muted);line-height:1.65;margin-top:auto;padding-top:8px}
+.opt-side-actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.opt-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:17px 0 10px}
+.opt-filter{display:flex;gap:6px;flex-wrap:wrap}
+.opt-filter button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.opt-filter button[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--surface)}
+.opt-selectall{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer}
+.opt-selectall input{width:14px;height:14px;accent-color:var(--pos)}
+.opt-host-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.opt-host{position:relative;border:1px solid var(--border);border-radius:13px;padding:13px 13px 11px;background:var(--surface);
+  transition:border-color .15s var(--ease),box-shadow .15s var(--ease),transform .15s var(--ease)}
+.opt-host:hover{border-color:color-mix(in oklab,var(--pos) 38%,var(--border));box-shadow:var(--shadow);transform:translateY(-1px)}
+.opt-host.unsupported{background:color-mix(in oklab,var(--warn) 3%,var(--surface));border-color:color-mix(in oklab,var(--warn) 18%,var(--border))}
+.opt-host.assisted{background:color-mix(in oklab,var(--info) 3%,var(--surface))}
+.opt-host-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.opt-host-name{font-size:13.5px;font-weight:800;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.opt-kind{font-size:9.5px;font-weight:800;letter-spacing:.4px;color:var(--muted);background:var(--track);border-radius:5px;padding:1px 5px;text-transform:uppercase}
+.opt-risk{font-size:10px;font-weight:800;border-radius:5px;padding:1px 6px}
+.opt-risk.low{color:var(--pos-text);background:color-mix(in oklab,var(--pos) 12%,transparent)}
+.opt-risk.medium{color:oklch(0.45 0.1 80);background:color-mix(in oklab,var(--amber) 15%,transparent)}
+.opt-risk.high{color:var(--warn);background:color-mix(in oklab,var(--warn) 12%,transparent)}
+.opt-host-detail{font-size:11.5px;color:var(--muted);line-height:1.55;margin:8px 0 9px;min-height:36px}
+.opt-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+.opt-pill{font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 7px;border:1px solid var(--border);color:var(--muted)}
+.opt-pill.on{color:var(--pos-text);border-color:color-mix(in oklab,var(--pos) 30%,var(--border));background:color-mix(in oklab,var(--pos) 7%,transparent)}
+.opt-pill.manual{color:var(--info-text);border-color:color-mix(in oklab,var(--info) 28%,var(--border));background:color-mix(in oklab,var(--info) 7%,transparent)}
+.opt-host-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding-top:9px}
+.opt-host-status{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt-check{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:var(--muted);cursor:pointer;white-space:nowrap}
+.opt-check input{width:14px;height:14px;accent-color:var(--pos);cursor:pointer}
+.opt-check input:disabled{cursor:not-allowed;opacity:.45}
+.opt-empty{border:1px dashed var(--border);border-radius:13px;padding:20px;text-align:center;color:var(--muted);font-size:12.5px;grid-column:1/-1}
+.opt-job{margin-top:12px;border:1px solid color-mix(in oklab,var(--info) 25%,var(--border));border-radius:13px;padding:12px 14px;background:color-mix(in oklab,var(--info) 5%,var(--surface))}
+.opt-job-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800}
+.opt-job-state{font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 7px;color:var(--info-text);background:color-mix(in oklab,var(--info) 12%,transparent)}
+.opt-job-state.ok{color:var(--pos-text);background:color-mix(in oklab,var(--pos) 12%,transparent)}
+.opt-job-state.fail{color:var(--warn);background:color-mix(in oklab,var(--warn) 12%,transparent)}
+.opt-job-list{display:flex;flex-direction:column;gap:5px;margin-top:9px}
+.opt-job-row{display:flex;gap:7px;align-items:flex-start;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.opt-job-row i{font-style:normal;font-weight:800;color:var(--info);flex:none;width:12px}
+.opt-job-row.ok i{color:var(--pos)}.opt-job-row.failed i{color:var(--warn)}.opt-job-row.skipped i{color:var(--muted)}
+.opt-modal-card{width:680px}
+.opt-plan-summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.opt-plan-badge{font-size:11px;font-weight:800;border-radius:7px;padding:4px 9px;background:var(--track);color:var(--muted)}
+.opt-plan-badge.ok{color:var(--pos-text);background:color-mix(in oklab,var(--pos) 10%,transparent)}
+.opt-plan-badge.warn{color:var(--warn);background:color-mix(in oklab,var(--warn) 10%,transparent)}
+.opt-steps{display:flex;flex-direction:column;gap:7px}
+.opt-step{display:grid;grid-template-columns:22px 1fr auto;gap:9px;border:1px solid var(--border);border-radius:10px;padding:10px 11px;align-items:start}
+.opt-step-ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--track);color:var(--muted)}
+.opt-step.ok .opt-step-ic{background:color-mix(in oklab,var(--pos) 14%,transparent);color:var(--pos-text)}
+.opt-step.failed .opt-step-ic{background:color-mix(in oklab,var(--warn) 14%,transparent);color:var(--warn)}
+.opt-step-main{min-width:0}
+.opt-step-title{font-size:12.5px;font-weight:800}
+.opt-step-detail{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:2px}
+.opt-step-cmd{font-family:var(--mono);font-size:10.5px;color:var(--info-text);background:color-mix(in oklab,var(--info) 7%,transparent);border-radius:5px;padding:2px 5px;display:inline-block;margin-top:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt-step-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.opt-step-risk{font-size:9.5px;font-weight:800;border-radius:5px;padding:1px 5px;background:var(--track);color:var(--muted)}
+.opt-step-risk.medium{color:oklch(0.45 .1 80);background:color-mix(in oklab,var(--amber) 14%,transparent)}
+.opt-step-risk.high{color:var(--warn);background:color-mix(in oklab,var(--warn) 12%,transparent)}
+.opt-step-admin{font-size:9.5px;color:var(--warn);font-weight:700}
+.opt-modal-note{font-size:11.5px;color:var(--muted);line-height:1.65;margin-top:12px;padding:9px 10px;border-radius:9px;background:var(--track)}
+@media (max-width:1020px){.opt-shell{grid-template-columns:1fr}}
+@media (max-width:640px){.opt-host-grid{grid-template-columns:1fr}.opt-big{font-size:32px}.opt-actions{align-items:flex-start;flex-direction:column}}
+
 .filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .chipbtn{border:1px solid var(--border);border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--surface);transition:all .15s var(--ease)}
 .chipbtn:hover{color:var(--fg);border-color:oklch(0.8 0.02 275)}
@@ -639,6 +742,50 @@ footer .notes{max-width:560px}
     </div>
   </section>
 
+  <section class="sec acc-green full-only opt-sec" data-od-id="optimizer" style="margin-top:16px">
+    <div class="sec-head">
+      <h2 class="sec-title"><span class="icon-chip ic-green"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg></span>省 token 控制台</h2>
+      <span class="sec-note">RTK 输出压缩 + billion-context 会话压缩 · 一键接入，失败可回滚</span>
+    </div>
+    <div class="opt-shell">
+      <div class="opt-hero">
+        <div class="opt-kicker">本月压缩潜力</div>
+        <div class="opt-big num" id="optPotential">—</div>
+        <div class="opt-sub" id="optPotentialSub">按历史上下文浪费估算</div>
+        <div class="opt-engine-row" id="optEngines"><span class="opt-engine off"><span class="dot"></span>正在检测引擎…</span></div>
+        <div class="opt-actions">
+          <div class="opt-profile" role="group" aria-label="接入档位">
+            <button type="button" data-opt-profile="safe" aria-pressed="true">稳妥接入</button>
+            <button type="button" data-opt-profile="deep" aria-pressed="false">含引导</button>
+          </div>
+          <button class="opt-ghost" id="optScanBtn" type="button">重新检测</button>
+        </div>
+      </div>
+      <div class="opt-side">
+        <div class="opt-side-title">本机接入概览</div>
+        <div class="opt-sum-grid" id="optSummary">
+          <div class="opt-sum"><b>—</b><span>检测中</span></div>
+        </div>
+        <div class="opt-side-note">只展示本机检测到的 Agent/CLI。桌面端没有稳定接入缝的会标为「不可接管」，不会假装成功；所有改动按宿主独立回滚。</div>
+        <div class="opt-side-actions">
+          <button class="opt-primary" id="optPlanBtn" type="button" disabled>生成接入计划</button>
+          <button class="opt-ghost" id="optRollbackBtn" type="button" hidden>回滚接入</button>
+        </div>
+      </div>
+    </div>
+    <div class="opt-toolbar">
+      <div class="opt-filter" id="optFilter" role="group" aria-label="宿主筛选">
+        <button type="button" data-f="all" aria-pressed="true">全部</button>
+        <button type="button" data-f="auto" aria-pressed="false">可一键</button>
+        <button type="button" data-f="assisted" aria-pressed="false">需引导</button>
+        <button type="button" data-f="unsupported" aria-pressed="false">不支持</button>
+      </div>
+      <label class="opt-selectall"><input type="checkbox" id="optSelectAll"> 全选可一键宿主</label>
+    </div>
+    <div id="optHosts" class="opt-host-grid"><div class="opt-empty">正在扫描本机 Agent / CLI / 桌面端…</div></div>
+    <div id="optJob" class="opt-job" hidden></div>
+  </section>
+
   <section class="sec acc-green full-only" data-od-id="compression" style="margin-top:16px">
     <div class="sec-head">
       <h2 class="sec-title"><span class="icon-chip ic-green"><svg viewBox="0 0 24 24"><path d="M4 7h9M4 12h13M4 17h7"/><path d="M17 15l3 3 3-3" transform="translate(-1 0)"/></svg></span>压缩潜力</h2>
@@ -726,6 +873,22 @@ footer .notes{max-width:560px}
     </div>
   </section>
 
+  <div class="modal" id="optPlanModal" role="dialog" aria-modal="true" aria-label="省 token 接入计划" hidden>
+    <div class="modal-card opt-modal-card">
+      <div class="modal-head"><h2>省 token 接入计划</h2><button class="theme-btn" id="optPlanClose" type="button" aria-label="关闭计划"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="modal-body">
+        <div id="optPlanSummary" class="opt-plan-summary"></div>
+        <div id="optPlanSteps" class="opt-steps"></div>
+        <div class="opt-modal-note">执行前会备份宿主配置；单个宿主失败只回滚该宿主，不影响其他宿主。桌面端没有稳定接入缝的宿主不会出现在可执行步骤里。</div>
+      </div>
+      <div class="modal-foot">
+        <span class="saved-hint" id="optPlanHint"></span>
+        <button class="opt-ghost" id="optPlanCancel" type="button">取消</button>
+        <button class="opt-primary" id="optPlanApply" type="button">执行计划</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="数据设置" hidden>
     <div class="modal-card">
       <div class="modal-head"><h2>数据设置</h2><button class="theme-btn" id="modalClose" type="button" aria-label="关闭设置"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -789,13 +952,13 @@ footer .notes{max-width:560px}
             </span>
           </label>
 
-          <label class="opt" for="mInstallRtk">
-            <input type="checkbox" id="mInstallRtk" aria-label="安装 RTK 输出压缩层">
+          <div class="opt" style="cursor:default">
             <span class="opt-main">
-              <span class="opt-title">安装 RTK 输出压缩层 <span class="opt-badge">含压缩引擎</span><span id="rtkStatus" class="opt-status"></span></span>
-              <span class="opt-desc">勾选后点「保存」才执行：装 rtk 并自动跑 <code>rtk init -g</code> 接入 Claude Code hook。会修改 <code>~/.claude/settings.json</code>（已做备份可还原）。若系统里已有 rtk-oss，需先卸载，两者互斥。</span>
+              <span class="opt-title">输出压缩 / 会话压缩已迁移到「省 token 控制台」</span>
+              <span class="opt-desc">RTK 与 billion-context 的安装、宿主适配、冲突检测、回滚都集中在控制台里；这里不再单独勾选 RTK，避免两套开关打架。</span>
             </span>
-          </label>
+            <button class="btn-ghost" id="mOpenOptimizer" type="button">打开控制台</button>
+          </div>
         </div>
       </div>
       <div class="modal-foot"><span class="saved-hint" id="saveHint">已保存</span><button class="btn-ghost" id="settingsSave" type="button">保存</button></div>
@@ -1472,20 +1635,17 @@ function renderSet(){
   var thTokens = (settings.autoCompact && settings.autoCompact.thresholdTokens) || 100000;
   $("#mCompactK").value = String(Math.round(thTokens / 1000));
   $("#mApplyCc").checked=!!(settings.autoCompact&&settings.autoCompact.applyClaudeCode);
-  var rtkOn=!!(D&&D.settings&&D.settings.rtkInstalled);
-  var rtkSrc=(D&&D.settings&&D.settings.rtkSource)||"none";
-  var rtkDetail=(D&&D.settings&&D.settings.rtkDetail)||"";
-  // 只有「本工具装的 rtk-oss」才勾上；别的来源的 rtk 不冒充已装
-  $("#mInstallRtk").checked=rtkSrc==="ours";
-  var st=$("#rtkStatus");
-  if(rtkSrc==="ours"){st.textContent="（"+rtkDetail+"）";st.style.color="var(--muted)"}
-  else if(rtkSrc==="foreign"){st.textContent="（系统里是 rtk-oss，需先卸载才能换成完整版）";st.style.color="var(--warn)"}
-  else{st.textContent="";st.style.color="var(--muted)"}
 }
 function openModal(){loadSettingsFromD();settingsOrig=JSON.parse(JSON.stringify(settings.models));renderSet();modal.hidden=false;modal.classList.add("open");$("#modalClose").focus()}
 function closeModal(){modal.classList.remove("open");modal.hidden=true}
 $("#settingsBtn").addEventListener("click",openModal);
 $("#modalClose").addEventListener("click",closeModal);
+$("#mOpenOptimizer").addEventListener("click",function(){
+  closeModal();
+  var sec=document.querySelector('[data-od-id="optimizer"]');
+  if(sec)sec.scrollIntoView({behavior:"smooth",block:"start"});
+  if(!OPT_LOADED){OPT_LOADED=true;loadOptimizer()}
+});
 modal.addEventListener("click",function(e){if(e.target===modal)closeModal()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!modal.hidden)closeModal()});
 modal.addEventListener("input",function(e){
@@ -1494,7 +1654,6 @@ modal.addEventListener("input",function(e){
   if(t.id==="mAutoCompact"){settings.autoCompact=settings.autoCompact||{};settings.autoCompact.enabled=t.checked;return}
   if(t.id==="mCompactK"){settings.autoCompact=settings.autoCompact||{};settings.autoCompact.thresholdTokens=(parseInt(t.value)||0)*1000;return}
   if(t.id==="mApplyCc"){settings.autoCompact=settings.autoCompact||{};settings.autoCompact.applyClaudeCode=t.checked;return}
-  if(t.id==="mInstallRtk"){settings.autoCompact=settings.autoCompact||{};settings.autoCompact.installRtk=t.checked;return}
   if(t.dataset.key!==undefined){settings.keys[+t.dataset.key].value=t.value;return}
   var sec=t.closest("[data-set]");
   if(!sec||!t.dataset.k)return;
@@ -1535,7 +1694,10 @@ $$(".addrow").forEach(function(b){
   });
 });
 $("#settingsSave").addEventListener("click",function(){
-  var payload={priceOverrides:{},subscriptions:[],monthlyBudgetCny:null,autoCompact:settings.autoCompact||{enabled:false}};payload.autoCompact.thresholdTokens=payload.autoCompact.thresholdTokens||100000;
+  var ac=settings.autoCompact||{enabled:false};
+  // RTK 安装已迁移到省 token 控制台；不要从旧设置里把 installRtk 再次写回，
+  // 否则会出现「控制台和设置各装一遍」的双开关。
+  var payload={priceOverrides:{},subscriptions:[],monthlyBudgetCny:null,autoCompact:{enabled:!!ac.enabled,thresholdTokens:ac.thresholdTokens||100000,applyClaudeCode:!!ac.applyClaudeCode}};
   settings.models.forEach(function(r){
     if(!r.n)return;
     var orig=(settingsOrig||[]).find(function(x){return x.n===r.n});
@@ -1693,6 +1855,279 @@ function renderCompression(){
   h+='<div class="cmp-note">口径：把这些浪费点压缩掉后、本月可少花的钱（区间下界=保守估算）。真正的自动压缩要在「数据设置」里显式开启，这里只做量化与提醒。</div>';
   box.innerHTML=h;
 }
+
+/* ---------- 省 token 控制台 ---------- */
+var OPT=null,OPT_PROFILE='safe',OPT_FILTER='all',OPT_PLAN=null,OPT_JOB_TIMER=null,OPT_SELECTED={},OPT_LOADED=false,OPT_BUSY=false,OPT_ROLLBACK_ARM=false,OPT_ROLLBACK_TIMER=null;
+function optEl(id){return document.getElementById(id)}
+function optStatusText(h){
+  if(h.support==='unsupported')return '不可接管';
+  var todo=[];
+  if(h.rtkSupported&&!h.rtkConfigured)todo.push('RTK');
+  if(h.biliMode==='plugin'&&!h.biliConfigured)todo.push('bili');
+  if(!todo.length&&h.support==='auto')return '已接入';
+  if(h.support==='assisted')return '需引导';
+  return todo.length?'可一键':'已接入';
+}
+function optStatusClass(h){
+  if(h.support==='unsupported')return 'unsupported';
+  if(h.support==='assisted')return 'assisted';
+  return '';
+}
+function optCanSelect(h){
+  if(!h.installed||h.support!=='auto')return false;
+  return !!((h.rtkSupported&&!h.rtkConfigured)||(h.biliMode==='plugin'&&!h.biliConfigured));
+}
+function optApi(path,opts){
+  if(inTauri()){
+    var body={};
+    try{body=opts&&opts.body?JSON.parse(opts.body):{}}catch(e){}
+    var action=path.indexOf('/plan')>=0?'plan':path.indexOf('/apply')>=0?'apply':path.indexOf('/rollback')>=0?'rollback':'scan';
+    return window.__TAURI__.core.invoke('optimizer_cmd',{payload:JSON.stringify({
+      action:action,
+      profile:body.profile||OPT_PROFILE,
+      hostIds:body.hostIds||[]
+    })}).then(function(s){
+      try{return JSON.parse(s)}catch(e){throw new Error('命令行返回的不是 JSON：'+String(s).slice(0,120))}
+    });
+  }
+  return fetch(path,opts).then(function(r){
+    return r.json().then(function(j){
+      if(!r.ok)throw new Error((j&&j.error)||('HTTP '+r.status));
+      return j;
+    });
+  });
+}
+function optCny(v){return fmtCny(+v||0)}
+function optEngineHTML(e){
+  var cls=e.usable?'on':e.installed?'warn':'off';
+  var state=e.usable?'可用':e.installed?'需处理':'未安装';
+  return '<span class="opt-engine '+cls+'" title="'+esc(e.detail)+'"><span class="dot"></span>'+esc(e.name)+' <em>'+state+'</em></span>';
+}
+function optPillHTML(label,on,manual){
+  return '<span class="opt-pill '+(on?'on':manual?'manual':'')+'">'+esc(label)+'</span>';
+}
+function optHostHTML(h){
+  var can=optCanSelect(h);
+  var checked=can&&!!OPT_SELECTED[h.id];
+  var rtk=h.rtkSupported?(h.rtkConfigured?'RTK 已接':'RTK 可接'):'RTK 不支持';
+  var bili=h.biliMode==='plugin'?(h.biliConfigured?'bili 已接':'bili 原生插件'):
+    h.biliMode==='launcher'?'bili 启动器':h.biliMode==='assisted'?'bili 需引导':'bili 不支持';
+  var status=optStatusText(h);
+  var statusCls=h.support==='unsupported'?'color:var(--warn)':h.support==='assisted'?'color:var(--info-text)':can?'color:var(--pos-text)':'color:var(--muted)';
+  return '<div class="opt-host '+optStatusClass(h)+'" data-opt-host="'+esc(h.id)+'">'+
+    '<div class="opt-host-top"><span class="opt-host-name">'+esc(h.name)+'</span><span class="opt-kind">'+esc(h.kind)+'</span>'+
+    '<span class="opt-risk '+h.risk+'">'+esc(h.risk==='low'?'低风险':h.risk==='medium'?'中风险':'高风险')+'</span></div>'+
+    '<div class="opt-host-detail">'+esc(h.detail||'')+'</div>'+
+    '<div class="opt-pills">'+optPillHTML(rtk,h.rtkConfigured)+optPillHTML(bili,h.biliConfigured,h.biliMode==='launcher'||h.biliMode==='assisted')+'</div>'+
+    '<div class="opt-host-foot"><span class="opt-host-status" style="'+statusCls+'" title="'+esc(h.detectedAt||'')+'">'+esc(status)+(h.requiresRestart&&status!=='已接入'?' · 需重启':'')+'</span>'+
+    '<label class="opt-check"><input type="checkbox" data-opt-select="'+esc(h.id)+'" '+(checked?'checked':'')+(can?'':' disabled')+'> 纳入</label></div>'+
+    '</div>';
+}
+function optSelectedIds(){
+  if(!OPT)return [];
+  return OPT.hosts.filter(function(h){return h.installed&&h.support==='auto'&&OPT_SELECTED[h.id]}).map(function(h){return h.id});
+}
+function renderOptimizer(){
+  if(!OPT)return;
+  var c=D&&D.compression;
+  var lo=c?+c.potentialCny||0:0,hi=c?+c.potentialCnyMax||0:0;
+  optEl('optPotential').innerHTML=lo>0
+    ? fmtCny(lo)+'<small> – '+fmtCny(hi)+'</small>'
+    : '<span style="font-size:22px;letter-spacing:-.01em">暂无浪费数据</span>';
+  optEl('optPotentialSub').textContent=lo>0?'按本月历史上下文浪费估算 · 实际节省以接入后账单为准':'本月暂无明显可压缩浪费，仍可先接入输出层';
+  optEl('optEngines').innerHTML=(OPT.engines||[]).map(optEngineHTML).join('');
+  var installed=OPT.hosts.filter(function(h){return h.installed});
+  var auto=installed.filter(function(h){return h.support==='auto'}).length;
+  var assisted=installed.filter(function(h){return h.support==='assisted'}).length;
+  var bad=installed.filter(function(h){return h.support==='unsupported'}).length;
+  var managed=(OPT.managedHostIds||[]).length;
+  optEl('optSummary').innerHTML=
+    '<div class="opt-sum ok"><b>'+auto+'</b><span>可一键宿主</span></div>'+
+    '<div class="opt-sum guide"><b>'+assisted+'</b><span>需引导</span></div>'+
+    '<div class="opt-sum bad"><b>'+bad+'</b><span>不可接管</span></div>'+
+    '<div class="opt-sum"><b>'+managed+'</b><span>已由本工具接管</span></div>';
+  optEl('optRollbackBtn').hidden=!managed;
+  var selected=optSelectedIds().length;
+  optEl('optPlanBtn').disabled=OPT_BUSY||selected===0;
+  optEl('optPlanBtn').textContent=selected?'生成接入计划 · '+selected: '生成接入计划';
+  var filter=OPT_FILTER;
+  var shown=installed.filter(function(h){
+    if(filter==='all')return true;
+    if(filter==='auto')return h.support==='auto';
+    if(filter==='assisted')return h.support==='assisted';
+    return h.support==='unsupported';
+  });
+  optEl('optHosts').innerHTML=shown.length?shown.map(optHostHTML).join(''):'<div class="opt-empty">没有符合当前筛选的宿主。</div>';
+  var selectable=installed.filter(optCanSelect);
+  var allSel=selectable.length>0&&selectable.every(function(h){return OPT_SELECTED[h.id]});
+  optEl('optSelectAll').checked=allSel;
+  optEl('optSelectAll').disabled=!selectable.length;
+}
+function loadOptimizer(){
+  OPT_BUSY=true;
+  optEl('optScanBtn').textContent='检测中…';
+  return optApi('/api/optimizer/scan').then(function(s){
+    OPT=s;
+    var installed=s.hosts.filter(function(h){return h.installed});
+    installed.forEach(function(h){
+      if(OPT_SELECTED[h.id]===undefined)OPT_SELECTED[h.id]=!!h.selectedByDefault;
+    });
+    OPT_BUSY=false;
+    optEl('optScanBtn').textContent='重新检测';
+    renderOptimizer();
+  }).catch(function(e){
+    OPT_BUSY=false;
+    optEl('optScanBtn').textContent='重新检测';
+    optEl('optHosts').innerHTML='<div class="opt-empty">'+esc(e.message||'无法读取省 token 状态')+'</div>';
+  });
+}
+function openOptPlan(){
+  if(!OPT)return;
+  var ids=optSelectedIds();
+  if(!ids.length)return;
+  OPT_BUSY=true;
+  optEl('optPlanBtn').textContent='生成计划…';
+  optApi('/api/optimizer/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({profile:OPT_PROFILE,hostIds:ids})}).then(function(plan){
+    OPT_PLAN=plan;
+    renderOptPlan(plan);
+    optEl('optPlanModal').hidden=false;
+    optEl('optPlanModal').classList.add('open');
+    OPT_BUSY=false;
+    optEl('optPlanBtn').textContent='生成接入计划 · '+ids.length;
+  }).catch(function(e){
+    OPT_BUSY=false;
+    optEl('optPlanBtn').textContent='生成接入计划 · '+ids.length;
+    optEl('optJob').hidden=false;
+    optEl('optJob').innerHTML='<div class="opt-job-head"><span>计划生成失败</span><span class="opt-job-state fail">失败</span></div><div class="opt-job-list"><div class="opt-job-row failed"><i>✕</i><span>'+esc(e.message)+'</span></div></div>';
+  });
+}
+function optStepHTML(s){
+  var ic=s.kind==='manual'?'!':s.state==='ok'?'✓':s.state==='failed'?'✕':'○';
+  var detail=esc(s.detail||'')+(s.message?'<br><span style="color:var(--muted)">'+esc(s.message)+'</span>':'');
+  return '<div class="opt-step '+s.state+'"><div class="opt-step-ic">'+ic+'</div><div class="opt-step-main"><div class="opt-step-title">'+esc(s.title)+'</div><div class="opt-step-detail">'+detail+'</div>'+(s.command?'<span class="opt-step-cmd">'+esc(s.command)+'</span>':'')+'</div><div class="opt-step-side"><span class="opt-step-risk '+s.risk+'">'+esc(s.risk==='low'?'低':s.risk==='medium'?'中':'高')+'</span>'+(s.requiresRestart?'<span class="opt-step-admin">重启</span>':'')+(s.requiresAdmin?'<span class="opt-step-admin">管理员</span>':'')+'</div></div>';
+}
+function renderOptPlan(plan){
+  var auto=plan.steps.filter(function(s){return s.kind!=='manual'}).length;
+  var manual=plan.steps.filter(function(s){return s.kind==='manual'}).length;
+  optEl('optPlanSummary').innerHTML='<span class="opt-plan-badge ok">'+plan.hostIds.length+' 个宿主</span><span class="opt-plan-badge">'+auto+' 个自动步骤</span>'+(manual?'<span class="opt-plan-badge warn">'+manual+' 个引导步骤</span>':'')+'<span class="opt-plan-badge">'+esc(plan.profile==='deep'?'含引导':'稳妥接入')+'</span>';
+  optEl('optPlanSteps').innerHTML=plan.steps.length?plan.steps.map(optStepHTML).join(''):'<div class="opt-empty">没有可执行步骤。</div>';
+  optEl('optPlanApply').disabled=auto===0;
+  optEl('optPlanHint').textContent='';
+}
+function closeOptPlan(){
+  optEl('optPlanModal').classList.remove('open');
+  optEl('optPlanModal').hidden=true;
+}
+function optJobRow(s){
+  var ic=s.state==='ok'?'✓':s.state==='failed'?'✕':s.state==='skipped'?'·':'○';
+  return '<div class="opt-job-row '+s.state+'"><i>'+ic+'</i><span>'+esc(s.title)+(s.message?'：'+esc(s.message):'')+'</span></div>';
+}
+function renderOptJob(job){
+  optEl('optJob').hidden=false;
+  var cls=job.status==='ok'?'ok':job.status==='failed'?'fail':'';
+  optEl('optJob').innerHTML='<div class="opt-job-head"><span>'+esc(job.message||'正在执行…')+'</span><span class="opt-job-state '+cls+'">'+(job.status==='running'?'执行中':job.status==='ok'?'完成':'失败')+'</span></div>'+
+    '<div class="opt-job-list">'+(job.steps||[]).map(optJobRow).join('')+'</div>';
+}
+function pollOptJob(id){
+  if(OPT_JOB_TIMER)clearInterval(OPT_JOB_TIMER);
+  var fails=0;
+  var tick=function(){
+    optApi('/api/optimizer/job?id='+encodeURIComponent(id)).then(function(job){
+      fails=0;
+      renderOptJob(job);
+      if(job.status!=='running'){
+        if(OPT_JOB_TIMER){clearInterval(OPT_JOB_TIMER);OPT_JOB_TIMER=null}
+        OPT_BUSY=false;
+        if(job.scan){OPT=job.scan;renderOptimizer()}
+      }
+    }).catch(function(e){
+      fails++;
+      if(fails>=6){
+        if(OPT_JOB_TIMER){clearInterval(OPT_JOB_TIMER);OPT_JOB_TIMER=null}
+        OPT_BUSY=false;
+        renderOptJob({status:'failed',message:'任务状态读取失败：'+(e.message||'本地服务可能已重启'),steps:[]});
+      }
+    });
+  };
+  tick();
+  OPT_JOB_TIMER=setInterval(tick,1200);
+}
+function applyOptPlan(){
+  if(!OPT_PLAN)return;
+  var ids=optSelectedIds();
+  if(!ids.length)return;
+  optEl('optPlanApply').disabled=true;
+  optEl('optPlanHint').textContent='正在提交…';
+  optApi('/api/optimizer/apply',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({profile:OPT_PROFILE,hostIds:ids})}).then(function(r){
+    closeOptPlan();
+    OPT_BUSY=true;
+    optEl('optJob').hidden=false;
+    optEl('optJob').innerHTML='<div class="opt-job-head"><span>正在执行接入计划…</span><span class="opt-job-state">执行中</span></div>';
+    optEl('optJob').scrollIntoView({behavior:"smooth",block:"nearest"});
+    if(inTauri()){
+      OPT_BUSY=false;
+      renderOptJob({status:r.ok?'ok':'failed',message:r.message,steps:r.steps||[]});
+      if(r.scan){OPT=r.scan;renderOptimizer()}
+    }else{
+      pollOptJob(r.jobId);
+    }
+  }).catch(function(e){
+    optEl('optPlanApply').disabled=false;
+    optEl('optPlanHint').textContent=e.message||'提交失败';
+  });
+}
+function rollbackOpt(){
+  if(!OPT||OPT_BUSY)return;
+  if(!OPT_ROLLBACK_ARM){
+    OPT_ROLLBACK_ARM=true;
+    optEl('optRollbackBtn').textContent='确认回滚';
+    optEl('optRollbackBtn').className='opt-danger';
+    if(OPT_ROLLBACK_TIMER)clearTimeout(OPT_ROLLBACK_TIMER);
+    OPT_ROLLBACK_TIMER=setTimeout(function(){
+      OPT_ROLLBACK_ARM=false;
+      optEl('optRollbackBtn').textContent='回滚接入';
+      optEl('optRollbackBtn').className='opt-ghost';
+    },4000);
+    return;
+  }
+  OPT_ROLLBACK_ARM=false;
+  if(OPT_ROLLBACK_TIMER)clearTimeout(OPT_ROLLBACK_TIMER);
+  optEl('optRollbackBtn').textContent='回滚接入';
+  optEl('optRollbackBtn').className='opt-ghost';
+  OPT_BUSY=true;
+  optApi('/api/optimizer/rollback',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).then(function(r){
+    optEl('optJob').hidden=false;
+    optEl('optJob').innerHTML='<div class="opt-job-head"><span>正在回滚接入配置…</span><span class="opt-job-state">执行中</span></div>';
+    optEl('optJob').scrollIntoView({behavior:"smooth",block:"nearest"});
+    if(inTauri()){
+      OPT_BUSY=false;
+      renderOptJob({status:r.ok?'ok':'failed',message:r.message,steps:r.steps||[]});
+      if(r.scan){OPT=r.scan;renderOptimizer()}
+    }else{
+      pollOptJob(r.jobId);
+    }
+  }).catch(function(e){OPT_BUSY=false;optEl('optJob').hidden=false;optEl('optJob').innerHTML='<div class="opt-job-head"><span>回滚失败</span><span class="opt-job-state fail">失败</span></div><div class="opt-job-list"><div class="opt-job-row failed"><i>✕</i><span>'+esc(e.message)+'</span></div></div>'});
+}
+optEl('optScanBtn').addEventListener('click',function(){loadOptimizer()});
+optEl('optPlanBtn').addEventListener('click',openOptPlan);
+optEl('optRollbackBtn').addEventListener('click',rollbackOpt);
+optEl('optPlanApply').addEventListener('click',applyOptPlan);
+optEl('optPlanCancel').addEventListener('click',closeOptPlan);
+optEl('optPlanClose').addEventListener('click',closeOptPlan);
+optEl('optPlanModal').addEventListener('click',function(e){if(e.target===optEl('optPlanModal'))closeOptPlan()});
+$$('#optFilter button').forEach(function(b){b.addEventListener('click',function(){OPT_FILTER=b.dataset.f;$$('#optFilter button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.f===OPT_FILTER?'true':'false')});renderOptimizer()})});
+$$('[data-opt-profile]').forEach(function(b){b.addEventListener('click',function(){OPT_PROFILE=b.dataset.optProfile;$$('[data-opt-profile]').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.optProfile===OPT_PROFILE?'true':'false')})})});
+optEl('optSelectAll').addEventListener('change',function(e){
+  if(!OPT)return;
+  OPT.hosts.filter(function(h){return h.installed&&h.support==='auto'}).forEach(function(h){OPT_SELECTED[h.id]=e.target.checked&&optCanSelect(h)});
+  renderOptimizer();
+});
+optEl('optHosts').addEventListener('change',function(e){
+  var t=e.target.closest&&e.target.closest('[data-opt-select]');
+  if(!t)return;
+  OPT_SELECTED[t.dataset.optSelect]=t.checked;
+  renderOptimizer();
+});
 
 /* ---------- quota：订阅额度与余额 ---------- */
 // @inline quota-shared:start（内容由 scripts/sync-web-assets.js 从 web/quota-shared.js 内联，勿手改）
@@ -2000,6 +2435,7 @@ function renderAll(d){
   renderQuota();
   renderAdapters();
   renderFooter();
+  if(!OPT_LOADED){OPT_LOADED=true;loadOptimizer();}
 }
 async function poll(){
   try{

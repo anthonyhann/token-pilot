@@ -1,10 +1,10 @@
 {
   "name": "@anthonyhan/token-pilot",
-  "version": "0.4.12",
+  "version": "0.5.0",
   "description": "你所有 AI 工具的本地账单 + 预算控制器 — 只读本地日志，零入侵，不出本机",
   "type": "module",
   "bin": {
-    "token-pilot": "./bin/token-pilot.js"
+    "token-pilot": "bin/token-pilot.js"
   },
   "scripts": {
     "build": "tsc",

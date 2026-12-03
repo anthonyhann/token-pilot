@@ -1,32 +1,64 @@
-// RTK（Rust Token Killer）接入层 — 用户显式勾选才安装；rtk-oss 纯 Apache 版
+// RTK（Rust Token Killer）接入层 — 用户显式勾选才安装；完整版（含 engine）
 // 原则：少采集/不拦截——rtk 是独立的输出压缩工具，token-pilot 只负责装/检测/卸载，不嵌进请求链。
 //
 // 设计约束（都是踩过的坑）：
 //   1. 「装好了吗」不能只看 `rtk --version` 能不能跑——用户可能早就装了另一个来源的 rtk。
-//      必须区分「我们装的 rtk-oss」和「别人装的 rtk」。
+//      必须区分「我们装的 rtk」和「别人装的 rtk」。
 //   2. 系统里已有 brew 主仓库的 rtk 时，rtk-oss 与之 conflicts_with（都占用 rtk 二进制），
 //      brew 会直接失败。此时要明确告诉用户冲突原因，而不是回退到「brew install rtk」
 //      然后因为已经装着而误报成功。
 //   3. 失败必须把**真实原因**带回前端，不能吞成一句「仅本地预览生效」。
+//   4. 来源判断必须靠自有安装凭据，不能「brew 里有 rtk 就算我们装的」——
+//      否则回滚会误卸载用户原有的 Homebrew rtk。
 
 import { execFile } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
+import os from 'node:os';
 import { promisify } from 'node:util';
+import { CONFIG_DIR } from './config.js';
 
 const execFileP = promisify(execFile);
 
 /** rtk 的安装来源 */
 export type RtkSource = 'ours' | 'foreign' | 'none';
 
+/** RTK 的宿主 init 目标 */
+export type RtkAgent =
+  | 'claude'
+  | 'codex'
+  | 'opencode'
+  | 'gemini'
+  | 'copilot'
+  | 'cursor'
+  | 'trae'
+  | 'windsurf'
+  | 'cline'
+  | 'kilocode'
+  | 'antigravity'
+  | 'kimi'
+  | 'pi'
+  | 'hermes'
+  | 'omp';
+
 export interface RtkStatus {
   installed: boolean;
-  /** 'ours' = 通过本工具安装的 rtk-oss；'foreign' = 别的来源（brew 主仓库 / 手动）；'none' = 未安装 */
+  /** 'ours' = 通过本工具安装并记录了凭据；'foreign' = 别的来源；'none' = 未安装 */
   source: RtkSource;
+  /** 完整版含压缩引擎；rtk-oss 不含 engine */
+  edition?: 'full' | 'oss' | 'unknown';
   /** rtk --version 的原始输出，未安装为空 */
   version: string;
   /** 人话说明，直接给前端展示 */
   detail: string;
+}
+
+interface RtkProvenance {
+  installedByUs: boolean;
+  installMethod: 'homebrew' | 'winget' | 'external';
+  version?: string;
+  installedAt?: string;
+  agents?: string[];
 }
 
 // 用的是带压缩引擎（engine）的 rtk 完整版（Apache-2.0 + BUSL-1.1），
@@ -34,6 +66,7 @@ export interface RtkStatus {
 // 两者安装同名二进制，互斥。
 const BREW_FORMULA_TARGET = 'rtk';
 const BREW_FORMULA_OSS = 'rtk-oss';
+const RTK_PROVENANCE_PATH = join(CONFIG_DIR, 'rtk-provenance.json');
 
 async function run(cmd: string, args: string[], timeout = 5000): Promise<string | null> {
   try {
@@ -66,24 +99,62 @@ async function brewHas(formula: string): Promise<boolean> {
   return out.split('\n').map((s) => s.trim()).includes(formula);
 }
 
+function readProvenance(): RtkProvenance | null {
+  try {
+    const raw = readFileSync(RTK_PROVENANCE_PATH, 'utf8');
+    const p = JSON.parse(raw) as RtkProvenance;
+    return p && p.installedByUs ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeProvenance(p: RtkProvenance): void {
+  mkdirSync(CONFIG_DIR, { recursive: true });
+  writeFileSync(RTK_PROVENANCE_PATH, JSON.stringify(p, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
+}
+
+function clearProvenance(): void {
+  try { unlinkSync(RTK_PROVENANCE_PATH); } catch { /* 已不存在 */ }
+}
+
+export function rtkProvenanceAgents(): string[] {
+  return readProvenance()?.agents ?? [];
+}
+
+function recordRtkAgent(agent: RtkAgent, configured: boolean): void {
+  const p = readProvenance();
+  if (!p) return;
+  const set = new Set(p.agents ?? []);
+  if (configured) set.add(agent);
+  else set.delete(agent);
+  p.agents = [...set];
+  writeProvenance(p);
+}
+
 /**
  * 判断 rtk 的安装来源：
- *   - brew 里有 rtk-oss           → ours
- *   - brew 里有 rtk（主仓库）      → foreign
+ *   - brew 里有 rtk + 自有凭据     → ours
+ *   - brew 里有 rtk 但无凭据       → foreign（可直接使用，不接管）
+ *   - brew 里有 rtk-oss            → foreign（缺 engine）
  *   - 二进制存在但 brew 不认       → foreign（手动/其他包管理器）
  *   - 二进制不存在                 → none
  */
 export async function rtkStatus(): Promise<RtkStatus> {
+  const provenance = readProvenance();
   if (process.platform === 'win32') {
     const ver = await run('rtk', ['--version']);
-    if (!ver) return { installed: false, source: 'none', version: '', detail: '未安装' };
+    if (!ver) return { installed: false, source: 'none', version: '', detail: '未安装', edition: 'unknown' };
     const wl = await run('winget', ['list', '--id', 'rtk-ai.rtk', '-e', '--accept-source-agreements'], 30_000);
-    const ours = !!wl && wl.includes('rtk-ai.rtk');
+    const ours = !!provenance && !!wl && wl.includes('rtk-ai.rtk');
     return {
       installed: true,
       source: ours ? 'ours' : 'foreign',
+      edition: 'full',
       version: ver,
-      detail: ours ? `已安装 ${ver}（含压缩引擎）` : `已安装 ${ver}（来源不是 rtk 完整版）`,
+      detail: ours
+        ? `已安装 ${ver}（含压缩引擎）`
+        : `已安装 ${ver}（外部版本，可直接使用，但本工具不会接管/卸载）`,
     };
   }
 
@@ -92,10 +163,19 @@ export async function rtkStatus(): Promise<RtkStatus> {
   const hasTarget = await brewHas(BREW_FORMULA_TARGET);
 
   if (!ver) {
-    return { installed: false, source: 'none', version: '', detail: '未安装' };
+    return { installed: false, source: 'none', version: '', detail: '未安装', edition: 'unknown' };
+  }
+  if (hasTarget && provenance) {
+    return { installed: true, source: 'ours', version: ver, detail: `已安装 ${ver}（含压缩引擎）`, edition: 'full' };
   }
   if (hasTarget) {
-    return { installed: true, source: 'ours', version: ver, detail: `已安装 ${ver}（含压缩引擎）` };
+    return {
+      installed: true,
+      source: 'foreign',
+      version: ver,
+      detail: `已安装 ${ver}（外部 Homebrew rtk，可直接使用，但本工具不会接管/卸载）`,
+      edition: 'full',
+    };
   }
   if (hasOss) {
     return {
@@ -103,6 +183,7 @@ export async function rtkStatus(): Promise<RtkStatus> {
       source: 'foreign',
       version: ver,
       detail: `已安装 ${ver}（rtk-oss 纯 Apache 版，不含压缩引擎），需换成完整版`,
+      edition: 'oss',
     };
   }
   return {
@@ -110,6 +191,7 @@ export async function rtkStatus(): Promise<RtkStatus> {
     source: 'foreign',
     version: ver,
     detail: `已安装 ${ver}，但不是通过 Homebrew/本工具安装的`,
+    edition: 'unknown',
   };
 }
 
@@ -124,28 +206,28 @@ export interface RtkInstallResult {
 }
 
 /**
- * 安装 rtk-oss。核心改进：先做冲突预检，冲突时**明确报错**而不是回退后误报成功。
+ * 只安装 rtk 二进制并落自有凭据，不接任何宿主。
+ * 优化模块按宿主逐个 init，避免「只想接 Cursor，却顺手改了 Claude」。
  */
-export async function installRtk(): Promise<RtkInstallResult> {
+export async function installRtkBinary(): Promise<RtkInstallResult> {
   const before = await rtkStatus();
 
-  if (before.installed && before.source === 'ours') {
-    // 已装好二进制，但 hook 可能还没接上 —— 补一次 init
-    const init = await ensureInit();
-    return init.ok
-      ? { ok: true, message: `RTK 已安装（${before.version}）` }
-      : { ok: false, message: init.message };
-  }
-
-  // 已装 rtk-oss：与完整版互斥，必须先卸
-  if (before.installed && before.source === 'foreign') {
+  if (before.installed) {
+    if (before.edition === 'oss') {
+      return {
+        ok: false,
+        message:
+          `检测到系统里已有 ${before.version}（rtk-oss，不含压缩引擎），与完整版 rtk 互斥。` +
+          (process.platform === 'win32'
+            ? '请先手动卸载 rtk-oss，再重新执行。'
+            : `请先执行 \`brew uninstall ${BREW_FORMULA_OSS}\`，再重新执行。`),
+      };
+    }
     return {
-      ok: false,
-      message:
-        `检测到系统里已安装 ${before.version}，但那是不含压缩引擎的 rtk-oss，与完整版 rtk 互斥（同名二进制）。` +
-        (process.platform === 'win32'
-          ? '请先卸载 rtk-oss 再勾选。'
-          : `请先执行 \`brew uninstall ${BREW_FORMULA_OSS}\`，再重新勾选。`),
+      ok: true,
+      message: before.source === 'ours'
+        ? `RTK 已安装（${before.version}）`
+        : `使用系统已有 RTK（${before.version}），不重复安装`,
     };
   }
 
@@ -163,6 +245,14 @@ export async function installRtk(): Promise<RtkInstallResult> {
     return { ok: false, message: `安装失败：${extractErr(e)}` };
   }
 
+  // 先落自有凭据，再复核来源；否则新装的 rtk 会被判定成 external。
+  writeProvenance({
+    installedByUs: true,
+    installMethod: process.platform === 'win32' ? 'winget' : 'homebrew',
+    installedAt: new Date().toISOString(),
+    agents: [],
+  });
+
   const after = await rtkStatus();
   if (!after.installed) {
     return { ok: false, message: '安装命令执行了但 rtk 命令仍不可用，请手动检查' };
@@ -171,10 +261,24 @@ export async function installRtk(): Promise<RtkInstallResult> {
     return { ok: false, message: `安装命令执行完了，但检测到的 rtk 来源不对：${after.detail}` };
   }
 
+  const prov = readProvenance();
+  if (prov) writeProvenance({ ...prov, version: after.version });
+  return { ok: true, message: `RTK 已安装（${after.version}）` };
+}
+
+/**
+ * 兼容旧调用：安装 + 接入 Claude Code。
+ * 新代码应使用 installRtkBinary / configureRtkAgent。
+ */
+export async function installRtk(): Promise<RtkInstallResult> {
+  const bin = await installRtkBinary();
+  if (!bin.ok) return bin;
+
   // 装好二进制后接 hook：rtk init -g 会写 ~/.claude/RTK.md 并 patch settings.json
   const init = await ensureInit();
+  if (init.ok) recordRtkAgent('claude', true);
   return init.ok
-    ? { ok: true, message: `RTK 已安装并接入（${after.version}）` }
+    ? { ok: true, message: `RTK 已安装并接入（${(await rtkStatus()).version}）` }
     : { ok: false, message: `RTK 已安装，但接入失败：${init.message}` };
 }
 
@@ -243,7 +347,7 @@ async function ensureInit(): Promise<RtkInstallResult> {
 }
 
 function claudeSettingsPath(): string {
-  const home = process.env.HOME || process.env.USERPROFILE || '.';
+  const home = os.homedir();
   return join(home, '.claude', 'settings.json');
 }
 
@@ -278,9 +382,106 @@ export async function uninstallRtk(): Promise<RtkInstallResult> {
   }
 
   const after = await rtkStatus();
+  if (!after.installed) clearProvenance();
   return after.installed
     ? { ok: false, message: `卸载命令执行了但 rtk 仍可用：${after.detail}` }
     : { ok: true, message: '已卸载 RTK' };
+}
+
+/** 生成某个宿主的 RTK init 参数 */
+export function rtkInitArgs(agent: RtkAgent): string[] {
+  switch (agent) {
+    case 'claude':
+      return ['init', '-g', '--auto-patch'];
+    case 'codex':
+      return ['init', '-g', '--codex', '--auto-patch'];
+    case 'opencode':
+      return ['init', '-g', '--opencode', '--auto-patch'];
+    case 'gemini':
+      return ['init', '-g', '--gemini', '--auto-patch'];
+    case 'copilot':
+      return ['init', '-g', '--copilot', '--auto-patch'];
+    default:
+      return ['init', '-g', '--agent', agent, '--auto-patch'];
+  }
+}
+
+/** 生成某个宿主的 RTK uninstall 参数 */
+export function rtkUninitArgs(agent: RtkAgent): string[] {
+  switch (agent) {
+    case 'claude':
+      return ['init', '-g', '--uninstall'];
+    case 'codex':
+      return ['init', '-g', '--codex', '--uninstall'];
+    case 'opencode':
+      return ['init', '-g', '--opencode', '--uninstall'];
+    case 'gemini':
+      return ['init', '-g', '--gemini', '--uninstall'];
+    case 'copilot':
+      return ['init', '-g', '--copilot', '--uninstall'];
+    default:
+      return ['init', '-g', '--agent', agent, '--uninstall'];
+  }
+}
+
+/**
+ * 接入一个宿主的 RTK hook。
+ * 调用方负责提前备份配置文件；这里只执行上游命令并复核。
+ */
+export async function configureRtkAgent(agent: RtkAgent): Promise<RtkInstallResult> {
+  const res = await runVerbose('rtk', rtkInitArgs(agent), 120_000);
+  if (!res.ok) {
+    const why = res.err.split('\n').filter((l) => l.trim()).slice(0, 2).join(' / ');
+    return { ok: false, message: `rtk init ${agent} 失败：${why || '未知原因'}` };
+  }
+  const show = await run('rtk', ['init', '--show'], 20_000);
+  if (show && /Hook:\s*not found/i.test(show) && agent === 'claude') {
+    return { ok: false, message: 'rtk init 执行成功但 Claude hook 仍未生效，请检查写权限' };
+  }
+  recordRtkAgent(agent, true);
+  return { ok: true, message: `RTK 已接入 ${agent}` };
+}
+
+export async function unconfigureRtkAgent(agent: RtkAgent): Promise<RtkInstallResult> {
+  const res = await runVerbose('rtk', rtkUninitArgs(agent), 60_000);
+  if (!res.ok) {
+    const why = res.err.split('\n').filter((l) => l.trim()).slice(0, 2).join(' / ');
+    return { ok: false, message: `rtk uninstall ${agent} 失败：${why || '未知原因'}` };
+  }
+  recordRtkAgent(agent, false);
+  return { ok: true, message: `RTK 已从 ${agent} 移除` };
+}
+
+/** 保守判断某个宿主是否已经接入 RTK；用于扫描和验证。 */
+export function isRtkAgentConfigured(agent: RtkAgent): boolean {
+  if (readProvenance()?.agents?.includes(agent)) return true;
+  const home = os.homedir();
+  try {
+    if (agent === 'claude') {
+      const p = join(home, '.claude', 'settings.json');
+      return existsSync(p) && readFileSync(p, 'utf8').includes('rtk');
+    }
+    if (agent === 'opencode') {
+      return existsSync(join(home, '.config', 'opencode', 'plugins', 'rtk.ts'));
+    }
+    if (agent === 'cursor') {
+      const p = join(home, '.cursor', 'hooks.json');
+      return existsSync(p) && readFileSync(p, 'utf8').toLowerCase().includes('rtk');
+    }
+    if (agent === 'codex') {
+      return existsSync(join(home, '.codex', 'RTK.md')) || existsSync(join(home, '.codex', 'hooks.json'));
+    }
+    if (agent === 'hermes') {
+      // Hermes 的原生集成叫 rtk-rewrite（插件 + config.yaml 启用），
+      // 不是 rtk init 的全局 hook；识别它，避免重复接入。
+      const plugin = join(home, '.hermes', 'plugins', 'rtk-rewrite');
+      const cfg = join(home, '.hermes', 'config.yaml');
+      return existsSync(plugin) && existsSync(cfg) && readFileSync(cfg, 'utf8').includes('rtk-rewrite');
+    }
+  } catch {
+    return false;
+  }
+  return false;
 }
 
 /** 从 execFile 的 error 里抽人话（stderr 优先，截断防刷屏） */

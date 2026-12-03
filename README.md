@@ -95,6 +95,26 @@ xattr -dr com.apple.quarantine /Applications/token-pilot.app
 
 **兼容你的工具链：** Claude Code ✅ · Codex ✅ · Kimi Code ✅ · OpenCode ✅（全量 token）· DeepSeek/GLM/Kimi/Qwen/MiniMax/混元/MiMo/LongCat/Doubao ✅（模型归一）· 其余 12 款仅检测 · 桌面订阅端记固定月费
 
+## 🧰 省 token 控制台
+
+看板里的「省 token 控制台」把两件事接在一起：
+
+- **RTK**：在工具输出进入上下文前压缩命令、测试、搜索和文件读取结果。
+- **billion-context**：在长会话中折叠旧上下文，支持搜索/回读，降低每轮重发成本。
+
+入口：
+
+```bash
+token-pilot optimize scan      # 扫描本机 Agent / CLI / 桌面端
+token-pilot optimize plan      # 生成可审阅的接入计划
+token-pilot optimize apply     # 执行计划（宿主配置按事务备份）
+token-pilot optimize rollback  # 一键恢复接入前配置
+```
+
+看板里可以勾选宿主、预览每一步会写什么、失败只回滚对应宿主。**外部已有的 RTK/bili 只使用、不擅自卸载**；桌面端没有稳定接入缝的宿主会明确标为「不可接管」，不会把失败包装成成功。
+
+> 边界：billion-context 的 MIT 许可证带额外署名条款；RTK 的代理/引擎部分有 BUSL-1.1。token-pilot 按需调用上游安装命令，不把它们的二进制打包进 npm/cask。
+
 ## 📈 数据准确性
 
 账单工具不准就是误导。所以准确性**可验证**：
@@ -102,7 +122,7 @@ xattr -dr com.apple.quarantine /Applications/token-pilot.app
 ```bash
 python3 scripts/reconcile.py month    # 第三方视角独立重算原始日志，与 CLI 逐项对账
 python3 scripts/verify-dashboard.py   # 看板 36 项算法不变量校验
-npm test                              # 69 个单元测试（定价/采集口径/聚合/注入/熔断/RTK/额度/并发）
+npm test                              # 151 个单元测试（定价/采集口径/聚合/注入/熔断/RTK/额度/并发/省 token）
 ```
 
 实测修过的口径坑（2026-10-21，本机 4787 个日志文件）：
@@ -116,7 +136,7 @@ npm test                              # 69 个单元测试（定价/采集口径
 ## 📊 凭什么信我
 
 - 我自己的 AI 账单就是它管的：本月 **¥8,265 / 47.8 亿 tokens**（2026-10-29 本机实时数据）
-- 36 项看板算法不变量 + 69 个单测 + 独立对账脚本，全部开箱可跑
+- 36 项看板算法不变量 + 151 个单测 + 独立对账脚本，全部开箱可跑
 - 诚实披露速率口径：日志按「调用完成时刻」记账，生成中的调用完成前不计入（看板内有注明）
 
 ## ⚠️ 什么时候别用它
@@ -285,6 +305,7 @@ token-pilot 免费且 MIT。如果它帮你省下了 AI 账单，可以请我喝
 **节流（Step 2）**
 - [x] 2A 压缩潜力量化（规则引擎：陈旧输出/重复读取/超长输出 → 本月可省多少，实测 $63-95）
 - [x] 2B 压缩执行第一层：自动压缩提醒 + Claude autoCompact 写入 + RTK 安装（含 engine 的完整版；自动接 hook，改动 settings.json 前备份、失败还原）
+- [x] 省 token 控制台：RTK / billion-context 宿主扫描、接入计划、配置事务回滚、桌面端 Tauri 命令桥
 - [x] 异常重试自动熔断提醒（`breaker.ts`：单会话 ≥30 次调用即主动通知，每轮最多提 1 个防首跑轰炸）
 - [⏸] 2B 压缩执行第二层：代理网关（LiteLLM / 自研）
   - 卡点不是技术，是**边界**：本地代理会接管你所有 AI 工具的请求链路。要做就得先回答「失败怎么无感回退」「改了网络出问题怎么一键还原」「凭什么让用户信它不劫持 key」。这三条没有令人信服的答案之前不做——**宁可不做，也不能做一个会偷偷影响你网络的中间层**

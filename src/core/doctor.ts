@@ -242,7 +242,7 @@ export async function runDoctor(): Promise<DoctorReport> {
         level: 'info',
         title: 'RTK 来源提示',
         detail: st.detail,
-        fix: '要看板代装 rtk-oss，需先卸载现有的 rtk',
+        fix: '系统已有 RTK 可直接使用；本工具不会接管/卸载外部安装',
       });
     } else {
       push({
@@ -254,6 +254,22 @@ export async function runDoctor(): Promise<DoctorReport> {
     }
   } catch {
     /* RTK 检测失败不影响整体自检 */
+  }
+
+  // ── 7b. 省 token 控制台已接管的宿主 ──
+  try {
+    const { loadOptimizerState } = await import('./optimizer/state.js');
+    const managed = Object.keys(loadOptimizerState().hosts);
+    if (managed.length > 0) {
+      push({
+        level: 'ok',
+        title: `省 token 已接管 ${managed.length} 个宿主`,
+        detail: managed.join('、'),
+        fix: '看板「省 token 控制台」可查看计划/回滚',
+      });
+    }
+  } catch {
+    /* 状态文件损坏不影响整体自检 */
   }
 
   // ── 8. 额度监控：有哪些平台可读、哪些缺凭证 ──

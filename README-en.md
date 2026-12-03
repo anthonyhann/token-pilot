@@ -78,7 +78,7 @@ A billing tool that's wrong is worse than none. Accuracy here is **verifiable**:
 ```bash
 python3 scripts/reconcile.py month    # independent third-party recount of raw logs vs CLI
 python3 scripts/verify-dashboard.py   # 36 dashboard algorithm invariants
-npm test                              # 69 unit tests (pricing / collection / aggregation / breaker / RTK / quota / concurrency)
+npm test                              # 151 unit tests (pricing / collection / aggregation / breaker / RTK / quota / concurrency / optimizer)
 ```
 
 Real accounting bugs fixed (2026-10-21, 4,787 log files on my machine):
@@ -92,7 +92,7 @@ Real accounting bugs fixed (2026-10-21, 4,787 log files on my machine):
 ## 📊 Why trust me
 
 - It runs my own AI bill: **¥8,265 / 4.78B tokens** this month (2026-10-29, screenshots above are my live data)
-- 36 dashboard invariants + 69 unit tests + an independent reconciliation script — all runnable out of the box
+- 36 dashboard invariants + 151 unit tests + an independent reconciliation script — all runnable out of the box
 - Honest about rate accounting: logs book tokens at call-completion time; in-flight generations aren't counted until they finish (noted in the dashboard)
 
 ## ⚠️ When NOT to use it

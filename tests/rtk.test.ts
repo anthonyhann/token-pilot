@@ -10,7 +10,13 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rtkStatus, rtkInstalled, installRtk, uninstallRtk } from '../src/core/rtk.ts';
+import {
+  rtkStatus,
+  rtkInstalled,
+  installRtk,
+  installRtkBinary,
+  uninstallRtk,
+} from '../src/core/rtk.ts';
 
 test('rtkStatus：返回结构完整且 source 取值合法', async () => {
   const st = await rtkStatus();
@@ -35,18 +41,17 @@ test('rtkInstalled：与 rtkStatus().installed 一致（避免两套判断口径
 
 test('installRtk：已有 rtk-oss（不含 engine）时必须明确报互斥，不得误报成功', async () => {
   const before = await rtkStatus();
-  if (before.source !== 'foreign') return; // 只对「装了 oss 版」有意义
+  if (before.edition !== 'oss') return; // 只对「装了 oss 版」有意义
   const r = await installRtk();
   assert.equal(r.ok, false, '已装 rtk-oss 时安装完整版必须失败，不能假装成功');
   assert.match(r.message, /互斥|卸载|rtk-oss/, `应说清互斥与解法，实际：${r.message}`);
 });
 
-test('installRtk：已装完整版时不得重复安装，返回值里要能看出原因', async () => {
+test('installRtkBinary：已有完整版时复用外部安装，不重复安装', async () => {
   const before = await rtkStatus();
-  if (before.source !== 'ours') return;
-  const r = await installRtk();
-  // 已经装好时，要么直接成功（hook 已接），要么失败但说明白原因（如无写权限）
-  assert.equal(typeof r.ok, 'boolean');
+  if (!before.installed || before.edition === 'oss') return;
+  const r = await installRtkBinary();
+  assert.equal(r.ok, true);
   assert.ok(r.message.length > 0, '必须给出说明');
 });
 

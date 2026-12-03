@@ -5,6 +5,10 @@
 //   GET  /api/data   DashboardData JSON（前端轮询）
 //   GET  /api/config 当前配置
 //   POST /api/config 保存配置（设置弹窗写回）
+//   GET  /api/optimizer/scan   扫宿主 / 引擎状态
+//   POST /api/optimizer/plan   生成接入计划
+//   POST /api/optimizer/apply  异步执行接入
+//   POST /api/optimizer/rollback 异步回滚
 // 后台每 10s 增量采集 + 重聚合，同时写 ~/.token-pilot/dashboard-data.json 给 Tauri 菜单栏。
 
 import http from 'node:http';
@@ -25,6 +29,13 @@ import { notifyRetryLoops } from '../core/breaker.js';
 import { installRtk, uninstallRtk, rtkStatus } from '../core/rtk.js';
 import type { DashboardData } from '../core/contract.js';
 import type { TokenPilotConfig } from '../core/config.js';
+import {
+  applyOptimizerSelection,
+  buildOptimizerPlan,
+  rollbackOptimizer,
+  scanOptimizer,
+} from '../core/optimizer/index.js';
+import type { OptimizerJob, OptimizerProfile } from '../core/optimizer/types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = path.resolve(__dirname, '../../web');
@@ -108,6 +119,8 @@ function readBody(req: http.IncomingMessage): Promise<string> {
 
 export async function serve(port = 17895): Promise<void> {
   const state: ServeState = { collector: new Collector(), data: null, refreshing: false, lastAlertPct: 0 };
+  const optimizerJobs = new Map<string, OptimizerJob>();
+  let optimizerRunning = false;
 
   const refresh = async () => {
     if (state.refreshing) return;
@@ -123,6 +136,112 @@ export async function serve(port = 17895): Promise<void> {
       if (url === '/api/data') {
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
         res.end(JSON.stringify(state.data ?? {}));
+        return;
+      }
+      if (url === '/api/optimizer/scan' && req.method === 'GET') {
+        const scan = await scanOptimizer();
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(JSON.stringify(scan));
+        return;
+      }
+      if (url === '/api/optimizer/plan' && req.method === 'POST') {
+        const body = await readBody(req);
+        const payload = JSON.parse(body || '{}') as { profile?: OptimizerProfile; hostIds?: string[] };
+        const scan = await scanOptimizer();
+        const plan = buildOptimizerPlan(
+          scan,
+          payload.profile === 'deep' ? 'deep' : 'safe',
+          Array.isArray(payload.hostIds) ? payload.hostIds.filter((x): x is string => typeof x === 'string') : undefined,
+        );
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(JSON.stringify(plan));
+        return;
+      }
+      if (url === '/api/optimizer/apply' && req.method === 'POST') {
+        if (optimizerRunning) {
+          res.writeHead(409, { 'content-type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '已有省 token 任务在运行' }));
+          return;
+        }
+        const body = await readBody(req);
+        const payload = JSON.parse(body || '{}') as { profile?: OptimizerProfile; hostIds?: string[] };
+        const job: OptimizerJob = {
+          id: `job-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+          kind: 'apply',
+          status: 'running',
+          startedAt: Date.now(),
+          message: '正在执行接入计划…',
+          steps: [],
+        };
+        optimizerJobs.set(job.id, job);
+        optimizerRunning = true;
+        void (async () => {
+          try {
+            const r = await applyOptimizerSelection(
+              payload.profile === 'deep' ? 'deep' : 'safe',
+              Array.isArray(payload.hostIds) ? payload.hostIds.filter((x): x is string => typeof x === 'string') : undefined,
+            );
+            job.status = r.ok ? 'ok' : 'failed';
+            job.message = r.message;
+            job.steps = r.steps;
+            job.scan = r.scan;
+          } catch (e) {
+            job.status = 'failed';
+            job.message = e instanceof Error ? e.message : String(e);
+          } finally {
+            job.finishedAt = Date.now();
+            optimizerRunning = false;
+          }
+        })();
+        res.writeHead(202, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, jobId: job.id }));
+        return;
+      }
+      if (url === '/api/optimizer/rollback' && req.method === 'POST') {
+        if (optimizerRunning) {
+          res.writeHead(409, { 'content-type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '已有省 token 任务在运行' }));
+          return;
+        }
+        const job: OptimizerJob = {
+          id: `job-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+          kind: 'rollback',
+          status: 'running',
+          startedAt: Date.now(),
+          message: '正在回滚接入配置…',
+          steps: [],
+        };
+        optimizerJobs.set(job.id, job);
+        optimizerRunning = true;
+        void (async () => {
+          try {
+            const r = await rollbackOptimizer();
+            job.status = r.ok ? 'ok' : 'failed';
+            job.message = r.message;
+            job.steps = r.steps;
+            job.scan = r.scan;
+          } catch (e) {
+            job.status = 'failed';
+            job.message = e instanceof Error ? e.message : String(e);
+          } finally {
+            job.finishedAt = Date.now();
+            optimizerRunning = false;
+          }
+        })();
+        res.writeHead(202, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, jobId: job.id }));
+        return;
+      }
+      if (url === '/api/optimizer/job' && req.method === 'GET') {
+        const id = new URL(req.url ?? '/', 'http://127.0.0.1').searchParams.get('id') ?? '';
+        const job = optimizerJobs.get(id);
+        if (!job) {
+          res.writeHead(404, { 'content-type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '任务不存在或已过期' }));
+          return;
+        }
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+        res.end(JSON.stringify(job));
         return;
       }
       // 测试连接：用「本次输入的 key」直接打一次接口。

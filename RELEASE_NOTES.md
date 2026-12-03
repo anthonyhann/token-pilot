@@ -12,6 +12,25 @@ CI 只认**行首**的 `## vX.Y.Z` 标题，找不到或段落为空都会让发
 
 ---
 
+## v0.5.0
+
+- 新增「省 token 控制台」：扫描本机 Agent / CLI / 桌面端，一键接入 RTK 输出压缩和 billion-context 会话压缩
+- 接入前自动备份宿主配置，执行后逐项验证；失败按宿主回滚，支持一键恢复接入前状态
+- 支持 Claude Code、Codex、OpenCode、pi、omp、Kimi、Hermes、DeepSeek Harness、ZCode、Cursor、Trae、Windsurf、Cline、Kilo、Antigravity 等宿主；没有稳定接入缝的桌面订阅端明确标为不可接管
+- 菜单栏桌面端新增省 token 命令桥，和浏览器看板、CLI 复用同一套编排逻辑
+- 看板重新排版省 token 区块：宿主状态、风险、接入计划、实时任务进度和二次确认回滚集中展示
+
+### 修复
+
+- 修复宿主配置路径没有相对 HOME 解析，导致事务备份落错目录、回滚后可能残留配置项的问题
+- 识别 Hermes 原生 rtk-rewrite 插件，避免重复接入 RTK
+- 外部已安装的 RTK / billion-context 只使用、不擅自卸载
+
+### 验证
+
+- 在 Hermes 上完成真实 apply → 重启加载 → rollback 闭环，配置文件恢复到接入前逐字节一致
+- 全量 151 个单元测试通过
+
 ## v0.4.12
 
 - 内部精简：查余额和额度不再借用系统里的 python3，改用内置网络能力。少一个外部依赖，在新版 macOS（不再预装 python3）上更稳

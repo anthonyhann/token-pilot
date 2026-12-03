@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // token-pilot CLI — 多宿主聚合
-// 命令：today | month | report | sync | dash | serve
+// 命令：today | month | report | sync | dash | serve | optimize
 
 import { costOf, loadPricingWithOverrides } from '../core/pricing.js';
 import { progressBar } from '../core/budget.js';
@@ -17,6 +17,13 @@ import { autoFetchPrices, autoOverrides } from '../core/price-fetch.js';
 import { buildDashboardData } from '../core/aggregate.js';
 import { serve, bakeDashboard, writeDashboardDataFile } from './serve.js';
 import type { UsageEvent } from '../core/schema.js';
+import {
+  applyOptimizerSelection,
+  buildOptimizerPlan,
+  rollbackOptimizer,
+  scanOptimizer,
+} from '../core/optimizer/index.js';
+import type { OptimizerProfile, PlanStep } from '../core/optimizer/types.js';
 
 function startOfToday(): number {
   const d = new Date();
@@ -279,6 +286,97 @@ async function cmdCompressReport(): Promise<void> {
   console.log('');
 }
 
+function optimizeProfile(raw: string | undefined): OptimizerProfile {
+  return raw === 'deep' ? 'deep' : 'safe';
+}
+
+function stepLine(s: PlanStep): string {
+  const icon = s.state === 'ok' ? '✓' : s.state === 'failed' ? '✗' : s.state === 'skipped' ? '·' : '○';
+  return `  ${icon} ${s.title}${s.command ? `\n      ${s.command}` : ''}${s.message ? `\n      ${s.message}` : ''}`;
+}
+
+async function cmdOptimize(): Promise<void> {
+  const sub = process.argv[3] ?? 'scan';
+  const json = process.argv.includes('--json');
+  const profile = optimizeProfile(process.argv[process.argv.indexOf('--profile') + 1]);
+  const hostIds: string[] = [];
+  for (let i = 0; i < process.argv.length; i++) {
+    if (process.argv[i] === '--host' && process.argv[i + 1]) hostIds.push(process.argv[i + 1]);
+  }
+
+  if (sub === 'scan' || sub === 'status') {
+    const scan = await scanOptimizer();
+    if (json) {
+      console.log(JSON.stringify(scan, null, 2));
+      return;
+    }
+    console.log('\ntoken-pilot · 省 token 扫描\n');
+    for (const e of scan.engines) {
+      console.log(`${e.installed ? '✓' : '○'} ${e.name} ${e.version || ''} · ${e.detail}`);
+    }
+    console.log('');
+    const installed = scan.hosts.filter((h) => h.installed);
+    if (!installed.length) {
+      console.log('没有检测到受支持的 Agent/CLI。');
+    } else {
+      for (const h of installed) {
+        const flags = [
+          h.rtkSupported ? (h.rtkConfigured ? 'RTK✓' : 'RTK') : '',
+          h.biliMode === 'plugin' ? (h.biliConfigured ? 'bili✓' : 'bili') : h.biliMode,
+        ].filter(Boolean).join(' · ');
+        console.log(`  ${h.name.padEnd(18)} ${h.support.padEnd(10)} ${flags}`);
+      }
+    }
+    console.log(`\n可一键：${scan.summary.auto} · 引导：${scan.summary.assisted} · 不支持：${scan.summary.unsupported}`);
+    return;
+  }
+
+  if (sub === 'plan') {
+    const scan = await scanOptimizer();
+    const plan = buildOptimizerPlan(scan, profile, hostIds.length ? hostIds : undefined);
+    if (json) {
+      console.log(JSON.stringify(plan, null, 2));
+      return;
+    }
+    console.log('\ntoken-pilot · 省 token 接入计划\n');
+    if (!plan.steps.length) {
+      console.log('没有可执行的步骤。');
+      return;
+    }
+    for (const s of plan.steps) console.log(stepLine(s));
+    console.log('\n确认后执行：token-pilot optimize apply --profile ' + profile);
+    return;
+  }
+
+  if (sub === 'apply') {
+    const r = await applyOptimizerSelection(profile, hostIds.length ? hostIds : undefined);
+    if (json) {
+      console.log(JSON.stringify(r, null, 2));
+    } else {
+      console.log('\ntoken-pilot · 执行省 token 计划\n');
+      for (const s of r.steps) console.log(stepLine(s));
+      console.log(`\n${r.ok ? '✓' : '✗'} ${r.message}`);
+    }
+    if (!r.ok) process.exitCode = 1;
+    return;
+  }
+
+  if (sub === 'rollback') {
+    const r = await rollbackOptimizer();
+    if (json) {
+      console.log(JSON.stringify(r, null, 2));
+    } else {
+      console.log('\ntoken-pilot · 回滚省 token 接入\n');
+      for (const s of r.steps) console.log(stepLine(s));
+      console.log(`\n${r.ok ? '✓' : '✗'} ${r.message}`);
+    }
+    if (!r.ok) process.exitCode = 1;
+    return;
+  }
+
+  console.log('用法：token-pilot optimize [scan|plan|apply|status|rollback] [--profile safe|deep] [--host id] [--json]');
+}
+
 async function main() {
   const cmd = process.argv[2] ?? 'today';
   // 报版本：用户想确认装的是哪一版（也方便 issue 里贴环境）
@@ -296,6 +394,7 @@ async function main() {
   if (cmd === 'dash') return cmdDash();
   if (cmd === 'prices') return cmdPrices();
   if (cmd === 'compress-report') return cmdCompressReport();
+  if (cmd === 'optimize') return cmdOptimize();
   if (cmd === 'quota') {
     const { collectQuota } = await import('../core/quota/index.js');
     const { formatQuota } = await import('../core/quota/format.js');
@@ -339,7 +438,7 @@ async function main() {
   if (cmd === 'today' || cmd === 'month' || cmd === 'report' || cmd === 'all') {
     return cmdReport(cmd === 'all' ? 'all' : cmd);
   }
-  console.log('用法：token-pilot [today|month|report|sync|dash|serve|prices|quota|doctor|version]');
+  console.log('用法：token-pilot [today|month|report|sync|dash|serve|prices|quota|doctor|compress-report|optimize|version]');
 }
 
 main().catch((e) => {
